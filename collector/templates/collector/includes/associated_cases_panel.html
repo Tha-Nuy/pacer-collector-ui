@@ -1,0 +1,82 @@
+<section id="associated-cases" style="margin-top:20px;border:1px solid var(--graph-line);border-radius:8px;overflow:hidden">
+  <div style="background:var(--graph-soft);padding:11px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--graph-line)">
+    <div>
+      <b style="font:700 13px var(--sans)">Associated Cases</b>
+      <div class="sub" style="font-size:11px;margin-top:3px">
+        {% if associated_fetched %}
+          Cached {{ associated_payload.fetched_at }} · {{ associated_links|length }} relationship{{ associated_links|length|pluralize }}
+        {% else %}
+          Not fetched · no PACER charge has been made for this panel
+        {% endif %}
+      </div>
+    </div>
+    {% if associated_case_key %}
+    <form method="post" action="{% url 'case_associated_start' %}" style="margin:0"
+          onsubmit="return confirm('Fetch the live CM/ECF Associated Cases page? PACER may charge for large lists.');">
+      {% csrf_token %}
+      <input type="hidden" name="case_key" value="{{ associated_case_key }}">
+      <input type="hidden" name="confirm_billable" value="1">
+      <button class="btn quiet small" type="submit">
+        {% if associated_fetched %}Refresh from CM/ECF{% else %}Fetch from CM/ECF{% endif %}
+      </button>
+    </form>
+    {% endif %}
+  </div>
+  <div style="padding:14px 16px;background:var(--panel)">
+    <div class="note" style="margin-bottom:12px">
+      ⚠ Manual, billable PACER request. Large MDL member lists can cost more than a normal page.
+      Existing cached associations are preserved if PACER returns an invalid or login page.
+    </div>
+
+    {% if associated_fetched and not associated_links %}
+      <div class="sub">PACER returned a valid Associated Cases page with no listed relationships.</div>
+    {% elif associated_links %}
+    <form method="post" action="{% url 'case_associated_enqueue' %}">
+      {% csrf_token %}
+      <input type="hidden" name="case_key" value="{{ associated_case_key }}">
+
+      {% if associated_member_links %}
+      <div class="eyebrow" style="margin:12px 0 6px">Lead / member</div>
+      {% for link in associated_member_links %}
+      <div style="display:grid;grid-template-columns:24px minmax(190px,.8fr) 1.4fr 150px;gap:8px;align-items:center;padding:8px 4px;border-top:1px solid var(--line)">
+        <span>{% if link.enqueueable %}<input type="checkbox" name="selected" value="{{ link.selection_index }}">{% endif %}</span>
+        <a class="mono" style="font-size:11.5px;color:var(--blue)" href="{% url 'case_run' %}?court={{ link.target_court_id|urlencode }}&docket={{ link.target_docket|urlencode }}">{{ link.target_docket }}</a>
+        <span style="font:12px var(--sans)">{{ link.title|default:"—" }}</span>
+        <span class="mono sub" style="font-size:10.5px">{{ link.start_date|default:"—" }} → {{ link.end_date|default:"—" }}</span>
+      </div>
+      {% endfor %}
+      {% endif %}
+
+      {% if associated_related_links %}
+      <div class="eyebrow" style="margin:14px 0 6px">Related cases</div>
+      {% for link in associated_related_links %}
+      <div style="display:grid;grid-template-columns:24px minmax(190px,.8fr) 1.4fr 150px;gap:8px;align-items:center;padding:8px 4px;border-top:1px solid var(--line)">
+        <span>{% if link.enqueueable %}<input type="checkbox" name="selected" value="{{ link.selection_index }}">{% endif %}</span>
+        <a class="mono" style="font-size:11.5px;color:var(--blue)" href="{% url 'case_run' %}?court={{ link.target_court_id|urlencode }}&docket={{ link.target_docket|urlencode }}">{{ link.target_docket }}</a>
+        <span style="font:12px var(--sans)">{{ link.title|default:"—" }}</span>
+        <span class="mono sub" style="font-size:10.5px">{{ link.start_date|default:"—" }} → {{ link.end_date|default:"—" }}</span>
+      </div>
+      {% endfor %}
+      {% endif %}
+
+      {% if associated_other_links %}
+      <div class="eyebrow" style="margin:14px 0 6px">Other court information</div>
+      {% for link in associated_other_links %}
+      <div style="display:grid;grid-template-columns:210px 1fr 150px;gap:8px;align-items:center;padding:8px 4px;border-top:1px solid var(--line)">
+        <span class="mono" style="font-size:11.5px">{{ link.target_docket }}</span>
+        <span style="font:12px var(--sans)">{{ link.court_label|default:link.title }}</span>
+        <span class="mono sub" style="font-size:10.5px">{{ link.start_date|default:"—" }} → {{ link.end_date|default:"—" }}</span>
+      </div>
+      {% endfor %}
+      {% endif %}
+
+      {% if associated_member_links or associated_related_links %}
+      <div style="margin-top:12px">
+        <button class="btn quiet small" type="submit">Add selected to bulk draft</button>
+        <span class="sub" style="font-size:11px;margin-left:8px">Same-court cases only; no PACER request yet.</span>
+      </div>
+      {% endif %}
+    </form>
+    {% endif %}
+  </div>
+</section>

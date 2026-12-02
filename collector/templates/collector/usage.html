@@ -1,0 +1,101 @@
+{% extends "collector/base.html" %}
+{% block body %}
+<div class="eyebrow">Account</div>
+<h2 class="title">Usage</h2>
+
+<div class="panel" style="margin:20px 0">
+  <div class="eyebrow">CourtListener · {{ cl_tier.label }} tier</div>
+  {% if cl_tier.note %}<div class="sub" style="margin:8px 0;font-size:12.5px">{{ cl_tier.note }}</div>{% endif %}
+
+  {% if cl_tier_status.limit_mode == 'minute_hour' %}
+  <table class="mono" style="width:100%;max-width:480px;border-collapse:collapse;font-size:12px;margin-top:8px">
+    <tr style="color:var(--ink-faint)">
+      <th style="text-align:left;padding:6px 8px"></th>
+      <th style="padding:6px 8px">min</th>
+      <th style="padding:6px 8px">hour</th>
+      <th style="padding:6px 8px">day</th>
+      <th style="padding:6px 8px">cap</th>
+    </tr>
+    <tr>
+      <td style="padding:6px 8px;font-weight:600">API queries</td>
+      <td style="padding:6px 8px;text-align:center">{{ cl_q_min }}</td>
+      <td style="padding:6px 8px;text-align:center">{{ cl_q_hour }}</td>
+      <td style="padding:6px 8px;text-align:center">{{ cl_q_day }}</td>
+      <td style="padding:6px 8px;text-align:center;font-size:10px">{{ cl_tier_status.queries_min_limit }}/min<br>{{ cl_tier_status.queries_hour_limit }}/hr</td>
+    </tr>
+    <tr>
+      <td style="padding:6px 8px;font-weight:600">Downloads</td>
+      <td style="padding:6px 8px;text-align:center">{{ cl_d_min }}</td>
+      <td style="padding:6px 8px;text-align:center">{{ cl_d_hour }}</td>
+      <td style="padding:6px 8px;text-align:center">{{ cl_d_day }}</td>
+      <td style="padding:6px 8px;text-align:center">—</td>
+    </tr>
+  </table>
+  {% if cl_tier_status.locked %}
+    <div class="err" style="margin-top:12px;max-width:100%">EDU rate limit reached — CL bypassed until the rolling window resets.</div>
+  {% endif %}
+
+  {% elif cl_tier_status.limit_mode == 'day' %}
+  <table class="mono" style="width:100%;max-width:480px;border-collapse:collapse;font-size:12px;margin-top:8px">
+    <tr style="color:var(--ink-faint)">
+      <th style="text-align:left;padding:6px 8px"></th>
+      <th style="padding:6px 8px">min</th>
+      <th style="padding:6px 8px">hour</th>
+      <th style="padding:6px 8px">day</th>
+      <th style="padding:6px 8px">limit</th>
+    </tr>
+    <tr>
+      <td style="padding:6px 8px;font-weight:600">API queries</td>
+      <td style="padding:6px 8px;text-align:center">{{ cl_q_min }}</td>
+      <td style="padding:6px 8px;text-align:center">{{ cl_q_hour }}</td>
+      <td style="padding:6px 8px;text-align:center">{{ cl_q_day }}</td>
+      <td style="padding:6px 8px;text-align:center">{{ cl_tier_status.queries_limit }}</td>
+    </tr>
+    <tr>
+      <td style="padding:6px 8px;font-weight:600">Downloads</td>
+      <td style="padding:6px 8px;text-align:center">{{ cl_d_min }}</td>
+      <td style="padding:6px 8px;text-align:center">{{ cl_d_hour }}</td>
+      <td style="padding:6px 8px;text-align:center">{{ cl_d_day }}</td>
+      <td style="padding:6px 8px;text-align:center">{{ cl_tier_status.downloads_limit }}</td>
+    </tr>
+  </table>
+  {% if cl_tier_status.locked %}
+    <div class="err" style="margin-top:12px;max-width:100%">Daily CourtListener tier limit reached — CL bypassed until tomorrow.</div>
+  {% endif %}
+
+  {% else %}
+  <div class="sub" style="margin-top:8px">No hard cap on this tier.</div>
+  {% endif %}
+  <div class="mono sub" style="margin-top:10px;font-size:11px;color:var(--ink-faint)">
+    Rolling windows (last 60s / 60m / 24h) — counts drop automatically as time passes.
+    {% if cl_counters_as_of %}Updated {{ cl_counters_as_of|date:"Y-m-d H:i:s" }}.{% endif %}
+  </div>
+</div>
+
+<div class="sub" style="margin:24px 0 12px">
+  PACER charges{% if billing_cap %} ({{ billing_cap_label }}){% endif %}
+  · <b class="mono">${{ billing|floatformat:2 }}</b>{% if billing_cap %} / ${{ billing_cap|floatformat:0 }}{% endif %}
+  {% if pacer_locked %} · <b style="color:var(--red)">waiver hard locked</b>{% endif %}
+  <div class="track" style="margin-top:8px;width:100%;max-width:320px">
+    <div class="fill {% if billing_over %}over{% endif %}" style="width:{{ billing_pct }}%"></div>
+  </div>
+</div>
+
+<h3 style="font:600 15px var(--sans);margin:0 0 12px">Receipts</h3>
+{% for case_key, group in grouped.items %}
+  <div class="panel" style="margin-bottom:16px">
+    <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+      <span class="mono" style="font-weight:600">{{ case_key }}</span>
+      <span class="mono" style="color:var(--amber)">${{ group.subtotal|floatformat:2 }}</span>
+    </div>
+    {% for r in group.items %}
+      <div style="display:flex;justify-content:space-between;font:12px var(--mono);padding:4px 0;border-top:1px solid var(--line);color:var(--ink-soft)">
+        <span>{{ r.timestamp|date:"m/d H:i" }} · {{ r.label }}</span>
+        <span>${{ r.amount|floatformat:2 }}</span>
+      </div>
+    {% endfor %}
+  </div>
+{% empty %}
+  <div class="sub">No charges yet.</div>
+{% endfor %}
+{% endblock %}

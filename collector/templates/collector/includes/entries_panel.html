@@ -1,0 +1,34 @@
+<details class="panel" style="margin:16px 0;padding:0;overflow:hidden" {% if entries_rows %}open{% endif %}>
+  <summary style="padding:12px 16px;cursor:pointer;font:600 13px var(--sans);list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <span>
+      Docket entries
+      <span class="mono sub" style="font-weight:400;font-size:11px;margin-left:8px">
+        {{ entries_rows|length }} row{{ entries_rows|length|pluralize }}
+        {% if entries_source %}· {{ entries_source }}{% endif %}
+      </span>
+    </span>
+  </summary>
+  <div style="padding:0 16px 16px">
+    <input type="search" class="history-filter mono" data-filter-target="#entries-list"
+           placeholder="Filter entries…" style="width:100%;margin:10px 0;padding:8px 10px;border:1px solid var(--line);border-radius:4px;font-size:12px">
+    <div id="entries-list" style="overflow:auto;max-height:420px;border:1px solid var(--line);border-radius:4px">
+      <div style="display:grid;grid-template-columns:56px 88px 56px 44px 1fr 52px 110px;gap:8px;padding:8px 10px;background:#FAFAF8;font:600 10px var(--sans);color:var(--ink-faint);letter-spacing:.04em;position:sticky;top:0">
+        <span>#</span><span>DATE</span><span>DOC</span><span>ATT</span><span>DESCRIPTION</span><span>PP</span><span>STATUS</span>
+      </div>
+      {% for e in entries_rows %}
+      <div class="history-row" data-search="{{ e.entry_number }} {{ e.date_filed }} {{ e.document_number }} {{ e.description }} {{ e.availability }}"
+           style="display:grid;grid-template-columns:56px 88px 56px 44px 1fr 52px 110px;gap:8px;padding:8px 10px;border-top:1px solid var(--line);font:11.5px var(--mono);align-items:start">
+        <span style="font-weight:700">{{ e.entry_number }}</span>
+        <span style="color:var(--ink-faint)">{{ e.date_filed }}</span>
+        <span>{{ e.document_number }}</span>
+        <span>{{ e.attachment_number }}</span>
+        <span style="font-family:var(--sans);color:var(--ink-soft);line-height:1.4">{{ e.description }}</span>
+        <span>{{ e.pages }}</span>
+        <span class="mono" style="font-size:10.5px">{% if e.availability == "Download PDF" %}<span class="pill cl">free</span>{% elif e.availability %}{{ e.availability }}{% else %}—{% endif %}</span>
+      </div>
+      {% empty %}
+      <div class="sub" style="padding:12px">No docket entries cached yet. Run Entries Layer (case run) first.</div>
+      {% endfor %}
+    </div>
+  </div>
+</details>

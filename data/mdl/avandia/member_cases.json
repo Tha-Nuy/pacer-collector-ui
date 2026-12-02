@@ -1,0 +1,19 @@
+[
+  {
+    "court_id": "flsd",
+    "courts": [
+      "flsd"
+    ],
+    "docket": "0:08-cv-61743",
+    "case_link": "",
+    "title": "Beaver",
+    "pacer_case_id": "",
+    "filed": "",
+    "closed": "",
+    "nature_of_suit": "",
+    "lawyers": [],
+    "sources": [
+      "snapshot"
+    ]
+  }
+]

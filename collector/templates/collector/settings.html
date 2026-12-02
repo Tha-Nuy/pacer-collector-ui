@@ -1,0 +1,97 @@
+{% extends "collector/base.html" %}
+{% block body %}
+<div class="eyebrow">Configuration</div>
+<h2 class="title">Settings</h2>
+{% if saved %}<div class="note" style="margin:12px 0 20px">Settings saved for this session.</div>{% endif %}
+
+<form method="post" class="grid" style="gap:20px">
+  {% csrf_token %}
+
+  <div class="panel">
+    <div class="eyebrow">CourtListener</div>
+    <h3 style="font:600 15px var(--sans);margin:0 0 12px">Bypass RECAP entirely</h3>
+    <label style="display:flex;gap:10px;align-items:flex-start;font:13px var(--sans);cursor:pointer">
+      <input type="checkbox" name="bypass_courtlistener" style="margin-top:3px"
+        {% if app_settings.bypass_courtlistener %}checked{% endif %}>
+      <span>Skip CourtListener on every document-finding run (CM/ECF only). Overrides any token in session.</span>
+    </label>
+
+    <h3 style="font:600 15px var(--sans);margin:24px 0 12px">API tier hard lock</h3>
+    <div class="sub" style="margin-bottom:12px">When a tier cap is exceeded, CL is skipped and CM/ECF runs instead.</div>
+    {% for key, tier in cl_tiers.items %}
+      <label style="display:flex;gap:10px;align-items:flex-start;font:13px var(--sans);margin-bottom:14px;cursor:pointer">
+        <input type="radio" name="cl_tier" value="{{ key }}" style="margin-top:3px"
+          {% if app_settings.cl_tier == key %}checked{% endif %}>
+        <span>
+          <b>{{ tier.label }}</b> — {{ tier.description }}
+          {% if tier.note %}
+            <span class="sub" style="display:block;font-size:12px;margin-top:4px">{{ tier.note }}</span>
+          {% endif %}
+          {% if app_settings.cl_tier == key %}
+            {% if cl_tier_status.limit_mode == 'minute_hour' %}
+              <span class="mono" style="color:var(--ink-faint);display:block;font-size:11px;margin-top:4px">
+                now: {{ cl_tier_status.queries_min }}/{{ cl_tier_status.queries_min_limit }} req/min,
+                {{ cl_tier_status.queries_hour }}/{{ cl_tier_status.queries_hour_limit }} req/hour
+                {% if cl_tier_status.locked %} · <b style="color:var(--red)">LOCKED</b>{% endif %}
+              </span>
+            {% elif cl_tier_status.queries_limit %}
+              <span class="mono" style="color:var(--ink-faint);display:block;font-size:11px;margin-top:4px">
+                today: {{ cl_tier_status.queries_day }}/{{ cl_tier_status.queries_limit }} queries,
+                {{ cl_tier_status.downloads_day }}/{{ cl_tier_status.downloads_limit }} downloads
+                {% if cl_tier_status.locked %} · <b style="color:var(--red)">LOCKED</b>{% endif %}
+              </span>
+            {% endif %}
+          {% endif %}
+        </span>
+      </label>
+    {% endfor %}
+  </div>
+
+  <div class="panel">
+    <div class="eyebrow">PACER / CM/ECF</div>
+    <h3 style="font:600 15px var(--sans);margin:0 0 12px">Case output folder</h3>
+    <div class="sub" style="margin-bottom:12px">
+      Each case gets a subfolder here with <span class="mono">case_summary.json</span>,
+      <span class="mono">docket_meta.json</span>, and a <span class="mono">download/</span>
+      subfolder for PDFs. Leave blank for the default (<span class="mono">data/cases</span>).
+    </div>
+    <label class="f">
+      <span>Cases root path</span>
+      <input name="cases_root" class="mono" value="{{ app_settings.cases_root }}"
+        placeholder="data/cases">
+    </label>
+    <div class="mono sub" style="margin-top:10px;font-size:12px">
+      Resolved: {{ cases_root_resolved }}
+    </div>
+
+    <h3 style="font:600 15px var(--sans);margin:24px 0 12px">Exhibit attachments</h3>
+    <label style="display:flex;gap:10px;align-items:flex-start;font:13px var(--sans);cursor:pointer;margin-bottom:16px">
+      <input type="checkbox" name="enrich_attachments" style="margin-top:3px"
+        {% if app_settings.enrich_attachments %}checked{% endif %}>
+      <span>
+        <b>Resolve exhibit attachments</b> — extra PACER lookups for motions listing
+        <span class="mono">(Attachments: …)</span>. Slow on large cases; off by default.
+      </span>
+    </label>
+
+    <h3 style="font:600 15px var(--sans);margin:24px 0 12px">Waiver hard lock ($30)</h3>
+    <div class="sub" style="margin-bottom:12px">When the period total hits $30, further PACER charges record as $0 until the period resets.</div>
+    {% for key, opt in pacer_lock_options.items %}
+      <label style="display:flex;gap:10px;align-items:flex-start;font:13px var(--sans);margin-bottom:10px;cursor:pointer">
+        <input type="radio" name="pacer_lock" value="{{ key }}" style="margin-top:3px"
+          {% if app_settings.pacer_lock == key %}checked{% endif %}>
+        <span><b>{{ opt.label }}</b> — {{ opt.description }}</span>
+      </label>
+    {% endfor %}
+    <div class="mono sub" style="margin-top:14px;font-size:12px">
+      Current period ({{ pacer_status.label }}): ${{ pacer_status.total|floatformat:2 }} / ${{ pacer_status.cap|floatformat:0 }}
+      {% if pacer_status.locked %} · <b style="color:var(--red)">HARD LOCKED</b>{% endif %}
+    </div>
+  </div>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <button class="btn" type="submit">Save settings</button>
+    <a class="btn quiet" href="{% url 'logout' %}">Sign out</a>
+  </div>
+</form>
+{% endblock %}

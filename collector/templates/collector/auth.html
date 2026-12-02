@@ -1,0 +1,39 @@
+{% extends "collector/base.html" %}
+{% block body %}
+<div style="min-height:78vh;display:grid;place-items:center">
+  <div style="width:min(440px,100%)">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:22px">
+      <span class="seal" style="width:34px;height:34px;font-size:17px">§</span>
+      <div>
+        <div style="font:700 16px var(--sans)">PACER Collector</div>
+        <div class="mono" style="font-size:12px;color:var(--ink-faint)">federal records · document finding</div>
+      </div>
+    </div>
+    <div class="panel" style="padding:26px">
+      <div class="eyebrow">Step 1 — Authenticate</div>
+      <div class="sub" style="margin-bottom:18px">
+        Sign in with PACER. Optionally add a CourtListener API token for free RECAP lookups.
+      </div>
+      <form method="post" class="grid">
+        {% csrf_token %}
+        <label class="f"><span>PACER login ID</span>
+          <input name="login_id" placeholder="your_pacer_user" value="{{ form_login_id|default:'' }}" autofocus></label>
+        <label class="f"><span>Password</span>
+          <input name="password" type="password" placeholder="••••••••"></label>
+        <label class="f"><span>One-time passcode (MFA, optional)</span>
+          <input name="otp" class="mono" placeholder="optional"></label>
+        <label class="f"><span>CourtListener API token (optional)</span>
+          <input name="courtlistener_token" class="mono" placeholder="paste token to skip reminder"></label>
+        {% if error %}<div class="err">⚠ {{ error }}</div>{% endif %}
+        {% if already_signed_in %}
+        <div class="note" style="margin-top:4px">You still have an active app session — use Settings → Sign out to reset, or fix PACER credentials above.</div>
+        {% endif %}
+        <div><button class="btn" type="submit">Sign in</button></div>
+      </form>
+    </div>
+    <div class="mono" style="margin-top:14px;font-size:11.5px;color:var(--ink-faint);text-align:center">
+      Live PACER backend — sign in with your PACER credentials
+    </div>
+  </div>
+</div>
+{% endblock %}

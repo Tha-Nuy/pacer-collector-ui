@@ -1,0 +1,37 @@
+{% extends "collector/base.html" %}
+{% block body %}
+<div class="eyebrow">Direct lookup</div>
+<h2 class="title">CM/ECF</h2>
+<div class="sub" style="margin:6px 0 18px">Enter court + docket → document-finding run (CourtListener first, then CM/ECF).</div>
+{% if error %}<div class="err" style="margin-bottom:14px">⚠ {{ error }}</div>{% endif %}
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;align-items:stretch">
+  <form method="post" class="panel grid" style="margin:0">
+    {% csrf_token %}
+    <label class="f"><span>Court ID</span><input name="court" class="mono" placeholder="nced" value="{{ court|default:'' }}"></label>
+    <label class="f"><span>Docket number</span><input name="docket" class="mono" placeholder="4:14-cv-00092" value="{{ docket|default:'' }}"></label>
+    <button class="btn" type="submit" name="action" value="run" style="margin-top:auto">Run document finding</button>
+  </form>
+
+  <div class="panel" style="margin:0;display:flex;flex-direction:column" id="csv-import">
+    <div class="eyebrow" style="margin-bottom:10px">Import from CSV</div>
+    <div class="sub" style="margin-bottom:12px;font-size:12.5px">
+      Columns: <span class="mono">court_id</span>, <span class="mono">docket_str</span> (header row optional).
+      Opens the request landing page (rerun list + layer settings).
+    </div>
+    <form method="post" enctype="multipart/form-data" class="grid" style="margin-top:auto">
+      {% csrf_token %}
+      <label class="f">
+        <span>CSV file</span>
+        <input type="file" name="csv_file" accept=".csv,text/csv" style="padding:6px 0">
+      </label>
+      <label class="f">
+        <span>Or paste CSV</span>
+        <textarea name="csv" rows="5" class="mono" style="width:100%;padding:10px;font-family:var(--mono);border:1px solid var(--line);border-radius:3px"
+          placeholder="court_id,docket_str&#10;nysd,1:18-cv-01676"></textarea>
+      </label>
+      <button class="btn quiet" type="submit" name="action" value="import">Import → request landing ›</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

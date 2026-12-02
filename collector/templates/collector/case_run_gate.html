@@ -1,0 +1,34 @@
+{% extends "collector/base.html" %}
+{% block body %}
+<div class="gate-backdrop" style="min-height:70vh;display:grid;place-items:center">
+  <div class="panel gate-modal" style="width:min(480px,100%);padding:28px;position:relative">
+    <div class="eyebrow">Already in inventory</div>
+    <h2 class="title" style="margin-top:8px">
+      {% if existing_case %}{{ existing_case.title|default:existing_case.case_key }}{% else %}Case on disk{% endif %}
+    </h2>
+    <div class="mono sub" style="margin:10px 0 18px">
+      {% if existing_case %}{{ existing_case.docket }} · {{ existing_case.court_id }}{% else %}{{ docket }} · {{ court }}{% endif %}
+    </div>
+    <p class="sub" style="margin-bottom:22px;line-height:1.55">
+      {% if existing_case %}
+        This case is already in your inventory{% if on_disk_only %} and saved on disk{% endif %}.
+        View the cached run or open inventory — or re-run if you need a fresh PACER pull (may bill).
+      {% elif on_disk_only %}
+        Case files exist on disk but are not in inventory yet. View cached data or re-run to refresh.
+      {% endif %}
+    </p>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      {% if existing_case %}
+      <a href="{% url 'inventory_detail' existing_case.case_key %}" class="btn">View in inventory</a>
+      {% endif %}
+      <a href="{% url 'case_run' %}?court={{ court|urlencode }}&docket={{ docket|urlencode }}&cached=1" class="btn quiet">View cached run</a>
+      <a href="{% url 'case_run' %}?court={{ court|urlencode }}&docket={{ docket|urlencode }}&confirm_rerun=1" class="btn quiet small">Re-run anyway (may bill)</a>
+      <a href="{% url 'landing' %}" class="mono" style="font-size:12px;color:var(--ink-faint);text-align:center;margin-top:6px">Cancel</a>
+    </div>
+  </div>
+</div>
+<style>
+  .gate-backdrop { background: rgba(0,0,0,.04); border-radius: 8px; }
+  .gate-modal { box-shadow: 0 8px 40px rgba(0,0,0,.12); }
+</style>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "collector/base.html" %}
+{% load static %}
+{% block body %}
+<div style="display:flex;justify-content:space-between;gap:12px;align-items:end">
+  <div>
+    <div class="eyebrow">MDL Inventory › {{ matter.name }}</div>
+    <h2 class="title" style="font-size:24px;margin:0">{{ matter.name }}</h2>
+    <div class="sub">{{ matter.court_id }} · {{ matter.lead_docket }}{% if matter.mdl_number %} · MDL {{ matter.mdl_number }}{% endif %}</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a class="btn" href="{% url 'mdl_export' matter.key %}">Export CSV</a>
+    <button class="btn" type="button" id="download-selected">Download documents</button>
+  </div>
+</div>
+{% if error %}<div class="panel" style="padding:12px;margin-top:12px;color:#8a3b12">{{ error }}</div>{% endif %}
+<form method="post" action="{% url 'mdl_discover' matter.key %}" enctype="multipart/form-data" class="panel" style="padding:14px;margin-top:14px;display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+  {% csrf_token %}
+  <label>Member snapshot JSON<input type="file" name="snapshot" accept="application/json,.json"></label>
+  <button class="btn" type="submit">Load snapshot</button>
+  <button class="btn" type="submit" name="allow_paid" value="1" onclick="return confirm('Run a live member search? This can bill PACER.')">Update member cases</button>
+</form>
+<p class="sub">Progress on file: {{ matter.progress_pct }}%. The percentage is the share of active members that already have documents in the MDL store.</p>
+<div style="max-height:360px;overflow:auto;margin-top:8px">
+<table class="table" style="width:100%">
+  <thead><tr><th></th><th>Filed</th><th>Court</th><th>Docket</th><th>Title</th><th>On file</th></tr></thead>
+  <tbody>
+  {% for member in members %}
+    <tr>
+      <td><input type="checkbox" class="member-check" value="{{ member.id }}"></td>
+      <td>{{ member.filed }}</td>
+      <td>{{ member.court_id }}</td>
+      <td>{{ member.docket }}</td>
+      <td>{{ member.title }}</td>
+      <td>{% if member.has_docs %}Docs{% else %}No{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6">No member cases yet. Load a member_cases.json snapshot, or confirm a live search.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<h3 style="margin-top:22px">Counsel graph</h3>
+<div id="mdl-graph" class="panel" style="min-height:240px"></div>
+{{ members_json|json_script:"mdl-members" }}
+<script src="{% static 'collector/mdl/graph.js' %}"></script>
+<script>
+(function () {
+  var rows = JSON.parse(document.getElementById("mdl-members").textContent || "[]");
+  if (window.MdlGraph) {
+    window.MdlGraph.mount(document.getElementById("mdl-graph"), rows);
+  }
+  document.getElementById("download-selected").addEventListener("click", function () {
+    var ids = Array.prototype.map.call(document.querySelectorAll(".member-check:checked"), function (box) {
+      return box.value;
+    });
+    if (!ids.length) {
+      window.alert("Select at least one member case.");
+      return;
+    }
+    window.location = "{% url 'mdl_download' matter.key %}?cases=" + ids.join(",");
+  });
+})();
+</script>
+{% endblock %}

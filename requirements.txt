@@ -1,0 +1,4 @@
+Django>=5.0,<7
+python-dotenv>=1.0
+juriscraper>=2.6
+requests>=2.28

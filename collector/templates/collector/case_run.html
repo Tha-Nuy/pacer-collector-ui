@@ -1,0 +1,141 @@
+{% extends "collector/base.html" %}
+
+{% block body %}
+
+{% if not run.found %}
+
+  <div class="err">
+
+    {% if run.error %}⚠ {{ run.error }}{% else %}Case not found.{% endif %}
+
+  </div>
+
+  <p class="sub" style="margin-top:12px">
+
+    <a href="{% url 'cmecf' %}">← Back to CM/ECF lookup</a>
+
+  </p>
+
+{% else %}
+
+  {% with case=run.case %}
+
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+
+    <div>
+
+      <div class="eyebrow">Entries Layer · stage 1</div>
+
+      <h2 class="title">{{ case.title }}</h2>
+
+      <div class="mono sub" style="margin-top:6px">{{ case.docket }} · {{ case.court_label }} · NoS {{ case.nos }}</div>
+
+    </div>
+
+    <div style="display:flex;gap:8px;align-items:center">
+
+      {% if run.source == "courtlistener" %}
+
+        <span class="pill cl">CourtListener · free</span>
+
+      {% else %}
+
+        <span class="pill cmecf">CM/ECF</span>
+
+        {% if run.docket_cost %}<span class="pill paid">${{ run.docket_cost|floatformat:2 }} docket</span>{% endif %}
+
+      {% endif %}
+
+      {% if run.skipped_cl %}<span class="pill muted">CL skipped</span>{% endif %}
+
+      {% if run.pacer_locked %}<span class="pill muted">PACER locked</span>{% endif %}
+
+      {% if from_cache %}<span class="pill muted">cached</span>{% endif %}
+
+    </div>
+
+  </div>
+
+
+
+  {% if run.cl_tier_blocked %}
+
+  <div class="note" style="margin:12px 0">{{ run.cl_tier_blocked }}</div>
+
+  {% endif %}
+
+  {% if run.pacer_locked %}
+
+  <div class="note" style="margin:12px 0">PACER $30 waiver hard lock active — docket pull recorded at $0.</div>
+
+  {% endif %}
+
+  {% if download_error %}
+
+  <div class="err" style="margin:12px 0">⚠ {{ download_error }}</div>
+
+  {% endif %}
+
+  {% if download_saved %}
+
+  <div class="note" style="margin:12px 0">Saved: <span class="mono">{{ download_saved }}</span></div>
+
+  {% endif %}
+
+
+
+  {% if storage.case_dir %}
+
+  <div class="sub mono" style="margin:12px 0;font-size:11.5px;color:var(--ink-faint);line-height:1.6">
+
+    Case folder: {{ storage.case_dir }}<br>
+
+    Downloads: {{ storage.download_dir }}/
+
+    {% if storage.downloaded_files %}
+
+      · {{ storage.downloaded_files|join:", " }}
+
+    {% endif %}
+
+  </div>
+
+  {% endif %}
+
+
+
+  {% include "collector/includes/download_receipt_panel.html" %}
+
+  {% include "collector/includes/case_history_panel.html" %}
+  {% include "collector/includes/entries_panel.html" %}
+  {% include "collector/includes/parties_panel.html" %}
+  {% include "collector/includes/associated_cases_panel.html" %}
+
+
+
+  {% if from_cache %}
+
+  <form method="post" action="{% url 'case_rerun' %}" style="margin:14px 0">
+
+    {% csrf_token %}
+
+    <input type="hidden" name="court" value="{{ court }}">
+
+    <input type="hidden" name="docket" value="{{ docket }}">
+
+    <button class="btn quiet small" type="submit">Re-run (may bill)</button>
+
+  </form>
+
+  {% endif %}
+
+
+
+  {% include "collector/includes/case_files_panel.html" %}
+
+  {% endwith %}
+
+{% endif %}
+
+{% endblock %}
+

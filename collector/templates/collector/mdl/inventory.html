@@ -1,0 +1,28 @@
+{% extends "collector/base.html" %}
+{% block body %}
+<div class="eyebrow">MDL Inventory</div>
+<h2 class="title" style="font-size:24px">All MDLs</h2>
+<p class="sub">These matters are not collector inventory cases. A member may also be opened later from Locator or CM/ECF, but this page never lists those cases.</p>
+<table class="table" style="width:100%;margin-top:12px">
+  <thead><tr><th>MDL</th><th>Lead</th><th>Status</th><th>On file</th><th></th></tr></thead>
+  <tbody>
+  {% for matter in matters %}
+    <tr>
+      <td><a href="{% url 'mdl_matter' matter.key %}">{{ matter.name }}</a></td>
+      <td>{{ matter.court_id }} {{ matter.lead_docket }}</td>
+      <td>{{ matter.status }}</td>
+      <td>{{ matter.progress_pct }}%</td>
+      <td>
+        <form method="post" action="{% url 'mdl_discover' matter.key %}">
+          {% csrf_token %}
+          <input type="hidden" name="allow_paid" value="1">
+          <button class="btn" type="submit" onclick="return confirm('Update member cases? A live search can bill PACER.')">Update member cases</button>
+        </form>
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="5">No MDLs yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

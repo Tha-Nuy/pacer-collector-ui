@@ -1,0 +1,610 @@
+{% extends "collector/base.html" %}
+{% block body %}
+<div class="eyebrow">Two-database inventory</div>
+<h1>Inventory</h1>
+<div class="sub" style="max-width:720px;margin-bottom:8px">
+  Case <b>detail</b> lives in the SQL store; <b>relationships</b> between cases, lawyers,
+  and law firms live in the graph store. The Case Node holds only the
+  <span class="mono">case_id</span>, which links back to the full SQL record.
+</div>
+{% if job_error %}
+<div class="err" style="margin:14px 0">⚠ {{ job_error }}</div>
+{% endif %}
+{% if case_job_started %}
+<div class="note" style="margin:14px 0">
+  Case run started in the background. You can keep browsing; progress is in the corner.
+</div>
+{% endif %}
+
+<form method="get" action="{% url 'inventory' %}"
+  style="display:flex;gap:10px;align-items:center;margin:18px 0 6px;max-width:720px">
+  <input type="search" name="q" value="{{ query }}" placeholder="Search both stores…"
+    style="flex:1;padding:10px 12px;border:1px solid var(--line-hard);border-radius:6px;font:13px var(--sans)">
+  <button class="btn" type="submit">Search</button>
+  {% if query %}
+  <a href="{% url 'inventory' %}" class="sub" style="font-size:12px;color:var(--blue)">Clear</a>
+  {% endif %}
+</form>
+
+<div style="display:flex;align-items:center;gap:10px;margin:22px 0 10px;flex-wrap:wrap">
+  <span class="dot" style="background:var(--sql)"></span>
+  <span style="font:700 13px var(--sans)">SQL store — case detail{% if query %} · search results{% endif %}</span>
+  <span class="mono" style="font-size:11px;color:var(--ink-faint)">{{ cases|length }} case{{ cases|length|pluralize }}</span>
+  <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+    <a class="btn quiet small" href="{% url 'inventory_export_sql' %}{% if query %}?q={{ query|urlencode }}{% endif %}">Export SQL · CSV</a>
+    <a class="btn quiet small" href="{% url 'inventory_export_sql' %}?format=json{% if query %}&amp;q={{ query|urlencode }}{% endif %}">Export SQL · JSON</a>
+  </span>
+</div>
+
+<div style="border:1px solid var(--sql-line);border-radius:6px;overflow:hidden;background:var(--panel)">
+  <div style="display:grid;grid-template-columns:1.6fr 1.2fr .7fr .9fr .9fr .6fr;background:var(--sql-soft);
+    padding:9px 14px;font:600 11px var(--sans);color:var(--sql);letter-spacing:.04em">
+    <span>CASE</span><span>CASE_ID</span><span>STATUS</span><span>FIRST OPENED</span><span>LAST OPENED</span><span>DOCS</span>
+  </div>
+  {% for c in cases %}
+  <a href="{% url 'inventory_detail' c.case_key %}"
+     style="display:grid;grid-template-columns:1.6fr 1.2fr .7fr .9fr .9fr .6fr;padding:12px 14px;
+     align-items:center;border-top:1px solid var(--line)">
+    <span>
+      <div style="font:600 14px var(--sans)">{{ c.title }}</div>
+      <div class="mono" style="font-size:11.5px;color:var(--ink-soft)">{{ c.court_label }} · {{ c.docket }}</div>
+    </span>
+    <span class="mono" style="font-size:11px;color:var(--blue)">{{ c.case_id }}</span>
+    <span><span class="pill {{ c.status }}">{{ c.status|default:"—" }}</span></span>
+    <span class="mono" style="font-size:11.5px;color:var(--ink-soft)">{{ c.first_opened }}</span>
+    <span class="mono" style="font-size:11.5px;color:var(--ink-soft)">{{ c.last_opened }}</span>
+    <span class="mono" style="font-size:12.5px">{{ c.docs_downloaded }}</span>
+  </a>
+  {% empty %}
+  <div class="sub" style="padding:16px">{% if query %}No SQL cases matched.{% else %}No cases yet. Run CM/ECF or Locator first.{% endif %}</div>
+  {% endfor %}
+  {% if search and search.linked_cases %}
+    {% for c in search.linked_cases %}
+    <a href="{% url 'inventory_detail' c.case_key %}"
+       style="display:grid;grid-template-columns:1.6fr 1.2fr .7fr .9fr .9fr .6fr;padding:12px 14px;
+       align-items:center;border-top:1px solid var(--line);background:#FAFCFA">
+      <span>
+        <div style="font:600 14px var(--sans)">{{ c.title }}</div>
+        <div class="mono" style="font-size:11.5px;color:var(--ink-soft)">{{ c.court_label }} · {{ c.docket }}</div>
+        <div class="mono" style="font-size:10.5px;color:var(--graph);margin-top:4px">linked via graph match</div>
+      </span>
+      <span class="mono" style="font-size:11px;color:var(--blue)">{{ c.case_id }}</span>
+      <span><span class="pill {{ c.status }}">{{ c.status|default:"—" }}</span></span>
+      <span class="mono" style="font-size:11.5px;color:var(--ink-soft)">{{ c.first_opened }}</span>
+      <span class="mono" style="font-size:11.5px;color:var(--ink-soft)">{{ c.last_opened }}</span>
+      <span class="mono" style="font-size:12.5px">{{ c.docs_downloaded }}</span>
+    </a>
+    {% endfor %}
+  {% endif %}
+</div>
+
+{% if query and search and search.graph %}
+<div style="display:flex;align-items:center;gap:10px;margin:26px 0 10px">
+  <span class="dot" style="background:var(--graph)"></span>
+  <span style="font:700 13px var(--sans)">Graph store — search results</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px">
+  <div style="background:var(--panel);border:1px solid var(--graph-line);border-radius:6px;padding:12px">
+    <div class="eyebrow">Case nodes</div>
+    {% for row in search.graph.cases %}
+    <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
+      <a href="{% url 'inventory_detail' row.node.id %}" style="font:600 13px var(--sans);color:var(--blue)">{{ row.node.label }}</a>
+      <div class="mono" style="font-size:10.5px;color:var(--ink-faint)">{{ row.node.id }}</div>
+    </div>
+    {% empty %}<div class="sub" style="font-size:12px;margin-top:8px">No case nodes matched.</div>{% endfor %}
+  </div>
+  <div style="background:var(--panel);border:1px solid var(--graph-line);border-radius:6px;padding:12px">
+    <div class="eyebrow">Lawyer nodes</div>
+    {% for row in search.graph.lawyers %}
+    <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
+      <div style="font:600 13px var(--sans)">{{ row.node.name }}</div>
+      <div class="mono" style="font-size:10.5px;color:var(--ink-faint)">{{ row.node.affiliation }}</div>
+    </div>
+    {% empty %}<div class="sub" style="font-size:12px;margin-top:8px">No lawyer nodes matched.</div>{% endfor %}
+  </div>
+  <div style="background:var(--panel);border:1px solid var(--graph-line);border-radius:6px;padding:12px">
+    <div class="eyebrow">Law firm nodes</div>
+    {% for row in search.graph.firms %}
+    <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
+      <div style="font:600 13px var(--sans)">{{ row.node.name }}</div>
+      <div class="mono" style="font-size:10.5px;color:var(--ink-faint)">{{ row.node.location }}</div>
+    </div>
+    {% empty %}<div class="sub" style="font-size:12px;margin-top:8px">No firm nodes matched.</div>{% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div style="display:flex;align-items:center;gap:10px;margin:30px 0 10px;flex-wrap:wrap">
+  <span class="dot" style="background:var(--graph)"></span>
+  <span style="font:700 13px var(--sans)">Graph store — relationship network</span>
+  <span class="mono" style="font-size:11px;color:var(--ink-faint)">
+    {{ counts.cases }} cases · {{ counts.lawyers }} lawyers · {{ counts.firms }} firms
+  </span>
+  <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+    <a class="btn quiet small" href="{% url 'inventory_export_graph' %}">Export Graph · JSON</a>
+    <a class="btn quiet small" href="{% url 'inventory_export_graph' %}?format=csv">Export Graph · CSV</a>
+  </span>
+</div>
+
+<div style="background:#1a1b1e;border:1px solid #2e3036;border-radius:8px;overflow:hidden">
+  <div style="padding:12px 14px;border-bottom:1px solid #2e3036;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+    <input id="g-search" type="search" placeholder="Find case, lawyer, firm…"
+           style="flex:1;min-width:180px;padding:8px 10px;border-radius:4px;border:1px solid #3a3d45;background:#111214;color:#e8e6e3;font:12.5px var(--sans)">
+    <label style="font:11px var(--sans);color:#a1a1aa;display:flex;align-items:center;gap:6px">
+      Status
+      <select id="g-status" style="padding:7px 8px;border-radius:4px;border:1px solid #3a3d45;background:#111214;color:#e8e6e3;font:12px var(--mono)">
+        <option value="">All</option>
+        {% for s in graph_filter_statuses %}
+        <option value="{{ s }}">{{ s }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label style="font:11px var(--sans);color:#a1a1aa;display:flex;align-items:center;gap:6px">
+      Nature of suit
+      <select id="g-nos" style="padding:7px 8px;border-radius:4px;border:1px solid #3a3d45;background:#111214;color:#e8e6e3;font:12px var(--mono);max-width:140px">
+        <option value="">All</option>
+        {% for n in graph_filter_nos %}
+        <option value="{{ n }}">{{ n }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label style="font:11px var(--sans);color:#a1a1aa;display:flex;align-items:center;gap:5px;cursor:pointer">
+      <input type="checkbox" id="g-show-case" checked> Cases
+    </label>
+    <label style="font:11px var(--sans);color:#a1a1aa;display:flex;align-items:center;gap:5px;cursor:pointer">
+      <input type="checkbox" id="g-show-lawyer" checked> Lawyers
+    </label>
+    <label style="font:11px var(--sans);color:#a1a1aa;display:flex;align-items:center;gap:5px;cursor:pointer">
+      <input type="checkbox" id="g-show-firm" checked> Firms
+    </label>
+    <button type="button" id="g-reset" class="btn quiet small" style="background:#22252b;color:#d4d4d8;border-color:#3a3d45">Reset view</button>
+  </div>
+
+  <div style="position:relative">
+    <svg id="net" width="100%" height="820" style="display:block;touch-action:none;cursor:grab;background:#111214"></svg>
+    <div id="g-tooltip" style="display:none;position:absolute;pointer-events:none;z-index:5;max-width:280px;padding:8px 10px;border-radius:6px;background:rgba(20,20,24,.94);border:1px solid #3a3d45;color:#e8e6e3;font:12px/1.45 var(--sans);box-shadow:0 8px 24px rgba(0,0,0,.35)"></div>
+    <div id="g-hits" style="display:none;position:absolute;right:10px;top:10px;bottom:10px;width:220px;overflow:auto;background:rgba(17,18,20,.92);border:1px solid #2e3036;border-radius:6px;padding:8px;font:12px var(--sans);color:#d4d4d8"></div>
+  </div>
+
+  <div style="padding:8px 14px;border-top:1px solid #2e3036;font:11.5px var(--sans);color:#71717a;display:flex;flex-wrap:wrap;gap:14px;align-items:center">
+    <span><span class="dot" style="background:#4ade80"></span>Case</span>
+    <span><span class="dot" style="background:#38bdf8"></span>Plaintiff counsel</span>
+    <span><span class="dot" style="background:#fb923c"></span>Defense counsel</span>
+    <span><span class="dot" style="background:#c084fc"></span>Both sides</span>
+    <span><span class="dot" style="background:#f87171"></span>Firm</span>
+    <span style="margin-left:auto">Scroll to zoom · drag canvas to pan · drag nodes · click case to open · hover for detail</span>
+    <span id="g-stats" class="mono" style="color:#a1a1aa"></span>
+  </div>
+</div>
+
+{{ graph|json_script:"graph-data" }}
+<script>
+(function(){
+  const DETAIL_BASE = "{% url 'inventory' %}";
+  const RAW = JSON.parse(document.getElementById("graph-data").textContent || '{"nodes":[],"edges":[]}');
+  const COLORS = {
+    case:"#4ade80",
+    lawyer:"#94a3b8",
+    lawyer_plaintiff:"#38bdf8",
+    lawyer_defendant:"#fb923c",
+    lawyer_both:"#c084fc",
+    firm:"#f87171"
+  };
+  function nodeColor(n){
+    if(n.type === "lawyer"){
+      if(n.side === "plaintiff") return COLORS.lawyer_plaintiff;
+      if(n.side === "defendant") return COLORS.lawyer_defendant;
+      if(n.side === "both") return COLORS.lawyer_both;
+      return COLORS.lawyer;
+    }
+    return COLORS[n.type] || "#888";
+  }
+  function edgeColor(e){
+    if(e.label === "EMPLOYED_BY") return "#a78bfa";
+    if(e.side === "plaintiff") return "#38bdf8";
+    if(e.side === "defendant") return "#fb923c";
+    return "#64748b";
+  }
+  const R = {case:10, lawyer:7, firm:8};
+  const svg = document.getElementById("net");
+  const tooltip = document.getElementById("g-tooltip");
+  const hitsBox = document.getElementById("g-hits");
+  const NS = "http://www.w3.org/2000/svg";
+
+  let W = 1040, H = 820;
+  function sizeSvg(){
+    const rect = svg.getBoundingClientRect();
+    W = Math.max(720, rect.width || 1040);
+    H = 820;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.setAttribute("height", String(H));
+  }
+  sizeSvg();
+  window.addEventListener("resize", ()=>{ sizeSvg(); });
+
+  const nodes = (RAW.nodes || []).map((n)=>Object.assign({}, n, {
+    x: W/2, y: H/2, vx: 0, vy: 0, pinned: false,
+  }));
+  const nodeById = Object.fromEntries(nodes.map(n=>[n.id, n]));
+  const edges = (RAW.edges || []).filter(e => nodeById[e.source] && nodeById[e.target])
+    .map(e => ({source: nodeById[e.source], target: nodeById[e.target], label: e.label, sub: e.sub||"", side: e.side||""}));
+
+  // Pin cases on a ring so shared lawyers / mega-dockets can't collapse them.
+  // Seed lawyers/firms near a linked case for readable clusters.
+  (function seedPositions(){
+    const cases = nodes.filter(n => n.type === "case");
+    // Use nearly the full canvas — no inner “border” margin ring
+    const Rring = Math.min(W, H) * 0.46;
+    cases.forEach((n, i) => {
+      const a = (i / Math.max(cases.length, 1)) * Math.PI * 2 - Math.PI/2;
+      n.x = W/2 + Math.cos(a) * Rring;
+      n.y = H/2 + Math.sin(a) * Rring;
+      n.fx = n.x;
+      n.fy = n.y;
+      n.pinned = true;
+      n.vx = 0;
+      n.vy = 0;
+    });
+    const home = {};
+    edges.forEach(e => {
+      if(e.label !== "CASE_ROLE") return;
+      const caseNode = e.source.type === "case" ? e.source : (e.target.type === "case" ? e.target : null);
+      const other = caseNode === e.source ? e.target : e.source;
+      if(caseNode && other && !home[other.id]) home[other.id] = caseNode;
+    });
+    edges.forEach(e => {
+      if(e.label !== "EMPLOYED_BY") return;
+      const lawyer = e.source.type === "lawyer" ? e.source : (e.target.type === "lawyer" ? e.target : null);
+      const firm = lawyer === e.source ? e.target : e.source;
+      if(lawyer && firm && home[lawyer.id] && !home[firm.id]) home[firm.id] = home[lawyer.id];
+    });
+    nodes.forEach(n => {
+      if(n.type === "case") return;
+      const anchor = home[n.id];
+      if(anchor){
+        const ang = Math.random() * Math.PI * 2;
+        const rad = 55 + Math.random() * 110;
+        n.x = anchor.x + Math.cos(ang) * rad;
+        n.y = anchor.y + Math.sin(ang) * rad;
+      } else {
+        n.x = W/2 + (Math.random()-0.5) * W * 0.5;
+        n.y = H/2 + (Math.random()-0.5) * H * 0.5;
+      }
+    });
+  })();
+
+  let camera = {x: 0, y: 0, k: 1};
+  let focusId = null;
+  let draggingNode = null;
+  let panning = null;
+  let moved = false;
+
+  const filters = {
+    q: "",
+    status: "",
+    nos: "",
+    show: {case: true, lawyer: true, firm: true},
+  };
+
+  function hay(n){
+    return [n.label, n.id, n.type, n.status, n.nature_of_suit, n.court_id, n.docket, n.contact, n.affiliation, n.location]
+      .join(" ").toLowerCase();
+  }
+
+  function neighborsOf(id){
+    const set = new Set([id]);
+    edges.forEach(e=>{
+      if(e.source.id===id) set.add(e.target.id);
+      if(e.target.id===id) set.add(e.source.id);
+    });
+    return set;
+  }
+
+  function casePassesMeta(n){
+    if(n.type !== "case") return true;
+    if(filters.status && (n.status||"").toLowerCase() !== filters.status) return false;
+    if(filters.nos && String(n.nature_of_suit||"") !== filters.nos) return false;
+    return true;
+  }
+
+  function visibleIds(){
+    const q = filters.q.trim().toLowerCase();
+    const allowed = new Set();
+    nodes.forEach(n=>{
+      if(!filters.show[n.type]) return;
+      if(!casePassesMeta(n)) return;
+      if(q && !hay(n).includes(q)) return;
+      allowed.add(n.id);
+    });
+    // Keep 1-hop context around matches so the graph stays readable
+    if(q || filters.status || filters.nos){
+      const seed = [...allowed];
+      seed.forEach(id=>{
+        neighborsOf(id).forEach(nid=>{
+          const n = nodeById[nid];
+          if(n && filters.show[n.type] && casePassesMeta(n)) allowed.add(nid);
+        });
+      });
+    }
+    return allowed;
+  }
+
+  function searchHits(){
+    const q = filters.q.trim().toLowerCase();
+    if(!q) return [];
+    return nodes.filter(n => filters.show[n.type] && casePassesMeta(n) && hay(n).includes(q))
+      .slice(0, 40);
+  }
+
+  function worldFromEvent(e){
+    const r = svg.getBoundingClientRect();
+    const sx = (e.clientX - r.left) / r.width * W;
+    const sy = (e.clientY - r.top) / r.height * H;
+    return {
+      x: (sx - camera.x) / camera.k,
+      y: (sy - camera.y) / camera.k,
+    };
+  }
+
+  function tick(){
+    const vis = visibleIds();
+    const active = nodes.filter(n => vis.has(n.id));
+
+    // Repulsion (skip pairs of pinned cases — they stay on the ring)
+    for(let i=0;i<active.length;i++){
+      for(let j=i+1;j<active.length;j++){
+        const a=active[i], b=active[j];
+        if(a.pinned && b.pinned) continue;
+        let dx=a.x-b.x, dy=a.y-b.y;
+        let d2=dx*dx+dy*dy || 0.01;
+        let d = Math.sqrt(d2);
+        let strength = 700;
+        if(a.type==="case" || b.type==="case"){
+          strength = 2200;
+        } else if(a.type==="firm" && b.type==="firm"){
+          strength = 2400;
+        }
+        let f = strength / d2;
+        f = Math.min(f, 14);
+        dx/=d; dy/=d;
+        if(!a.pinned){ a.vx += dx*f; a.vy += dy*f; }
+        if(!b.pinned){ b.vx -= dx*f; b.vy -= dy*f; }
+      }
+    }
+    // Springs: lawyers/firms orbit cases; pinned cases absorb force only
+    edges.forEach(e=>{
+      if(!vis.has(e.source.id) || !vis.has(e.target.id)) return;
+      let dx=e.target.x-e.source.x, dy=e.target.y-e.source.y;
+      let d=Math.sqrt(dx*dx+dy*dy)||0.01;
+      let ideal = e.label==="CASE_ROLE" ? 78 : 95;
+      let k = e.label==="CASE_ROLE" ? 0.05 : 0.02;
+      let f = (d-ideal)*k;
+      dx/=d; dy/=d;
+      if(!e.source.pinned){ e.source.vx += dx*f; e.source.vy += dy*f; }
+      if(!e.target.pinned){ e.target.vx -= dx*f; e.target.vy -= dy*f; }
+    });
+    active.forEach(n=>{
+      if(n.pinned){
+        // Stay on ring unless user is dragging this case
+        if(draggingNode === n.id){
+          n.vx = 0; n.vy = 0;
+          return;
+        }
+        n.x = n.fx; n.y = n.fy; n.vx = 0; n.vy = 0;
+        return;
+      }
+      if(draggingNode === n.id){ n.vx=0; n.vy=0; return; }
+      // No soft wall “border” — nodes may use the full canvas; pan/zoom to explore
+      n.vx *= 0.78; n.vy *= 0.78;
+      n.x += n.vx; n.y += n.vy;
+    });
+  }
+
+  function draw(){
+    const vis = visibleIds();
+    const neigh = focusId ? neighborsOf(focusId) : null;
+    const gRoot = document.createElementNS(NS, "g");
+    gRoot.setAttribute("transform", `translate(${camera.x},${camera.y}) scale(${camera.k})`);
+
+    edges.forEach(e=>{
+      if(!vis.has(e.source.id) || !vis.has(e.target.id)) return;
+      let dim = false;
+      if(neigh && !(neigh.has(e.source.id) && neigh.has(e.target.id))) dim = true;
+      const line = document.createElementNS(NS,"line");
+      line.setAttribute("x1", e.source.x); line.setAttribute("y1", e.source.y);
+      line.setAttribute("x2", e.target.x); line.setAttribute("y2", e.target.y);
+      line.setAttribute("stroke", edgeColor(e));
+      line.setAttribute("stroke-width", (e.label==="CASE_ROLE" ? 1.3 : 1.0) / camera.k);
+      line.setAttribute("stroke-opacity", dim ? 0.08 : 0.55);
+      if(e.label!=="CASE_ROLE") line.setAttribute("stroke-dasharray", `${4/camera.k} ${3/camera.k}`);
+      gRoot.appendChild(line);
+    });
+
+    nodes.forEach(n=>{
+      if(!vis.has(n.id)) return;
+      let dim = neigh && !neigh.has(n.id);
+      const hit = filters.q && hay(n).includes(filters.q.trim().toLowerCase());
+      const g = document.createElementNS(NS,"g");
+      g.style.cursor = n.type==="case" ? "pointer" : "grab";
+      g.setAttribute("transform", `translate(${n.x},${n.y})`);
+      g.dataset.id = n.id;
+
+      const color = nodeColor(n);
+      const glow = document.createElementNS(NS,"circle");
+      glow.setAttribute("r", (R[n.type]||7) + 4);
+      glow.setAttribute("fill", color);
+      glow.setAttribute("opacity", dim ? 0.03 : (hit || n.id===focusId ? 0.35 : 0.12));
+      g.appendChild(glow);
+
+      const c = document.createElementNS(NS,"circle");
+      c.setAttribute("r", R[n.type]||7);
+      c.setAttribute("fill", color);
+      c.setAttribute("opacity", dim ? 0.18 : 1);
+      c.setAttribute("stroke", hit || n.id===focusId ? "#fff" : "rgba(0,0,0,.35)");
+      c.setAttribute("stroke-width", (hit || n.id===focusId ? 2 : 1) / camera.k);
+      g.appendChild(c);
+
+      if(camera.k > 0.85 || hit || n.id===focusId){
+        const label = document.createElementNS(NS,"text");
+        label.setAttribute("text-anchor","middle");
+        label.setAttribute("y", (R[n.type]||7) + 12);
+        label.setAttribute("font-size", String(11 / Math.min(camera.k, 1.4)));
+        label.setAttribute("fill", dim ? "#52525b" : "#e4e4e7");
+        label.setAttribute("font-family","ui-sans-serif,system-ui,sans-serif");
+        const t = n.label || n.id;
+        label.textContent = t.length > 28 ? t.slice(0,27)+"…" : t;
+        g.appendChild(label);
+      }
+
+      g.addEventListener("mousedown", (ev)=>{
+        if(ev.button!==0) return;
+        draggingNode = n.id;
+        moved = false;
+        ev.stopPropagation();
+        ev.preventDefault();
+      });
+      g.addEventListener("mouseenter", (ev)=>{
+        const bits = [`<b>${n.label||n.id}</b>`, `<span style="color:#a1a1aa">${n.type}${n.side?" · "+n.side:""}</span>`];
+        if(n.type==="case"){
+          if(n.status) bits.push(`status: ${n.status}`);
+          if(n.nature_of_suit) bits.push(`NoS: ${n.nature_of_suit}`);
+          if(n.docket) bits.push(`docket: ${n.docket}`);
+          if(n.court_id) bits.push(`court: ${n.court_id}`);
+        } else {
+          if(n.affiliation) bits.push(n.affiliation);
+          if(n.location) bits.push(n.location);
+          if(n.contact) bits.push(`<span class="mono" style="font-size:11px;white-space:pre-wrap">${n.contact}</span>`);
+        }
+        tooltip.innerHTML = bits.join("<br>");
+        tooltip.style.display = "block";
+        const host = svg.parentElement.getBoundingClientRect();
+        tooltip.style.left = (ev.clientX - host.left + 12) + "px";
+        tooltip.style.top = (ev.clientY - host.top + 12) + "px";
+        focusId = n.id;
+      });
+      g.addEventListener("mouseleave", ()=>{
+        tooltip.style.display = "none";
+        if(!draggingNode) focusId = null;
+      });
+      g.addEventListener("click", ()=>{
+        if(moved) return;
+        if(n.type==="case") window.location = DETAIL_BASE + encodeURIComponent(n.id) + "/";
+        else { focusId = n.id; }
+      });
+      gRoot.appendChild(g);
+    });
+
+    svg.innerHTML = "";
+    svg.appendChild(gRoot);
+    const visCount = [...vis].length;
+    document.getElementById("g-stats").textContent = `${visCount} nodes visible · ${edges.filter(e=>vis.has(e.source.id)&&vis.has(e.target.id)).length} links`;
+
+    // hit list
+    const hits = searchHits();
+    if(filters.q.trim()){
+      hitsBox.style.display = "block";
+      hitsBox.innerHTML = `<div style="font:600 11px var(--sans);color:#a1a1aa;margin-bottom:6px">${hits.length} match${hits.length===1?"":"es"}</div>` +
+        hits.map(h=>`<button type="button" data-id="${h.id.replace(/"/g,"&quot;")}" style="display:block;width:100%;text-align:left;margin:0 0 4px;padding:6px 8px;border-radius:4px;border:1px solid #2e3036;background:#18181b;color:#e4e4e7;cursor:pointer;font:12px var(--sans)">
+          <span style="color:${nodeColor(h)}">●</span> ${h.label||h.id}<div style="font:10.5px var(--mono);color:#71717a">${h.type}${h.side?" · "+h.side:""}${h.status?" · "+h.status:""}${h.nature_of_suit?" · NoS "+h.nature_of_suit:""}</div>
+        </button>`).join("") || `<div style="color:#71717a">No matches</div>`;
+      hitsBox.querySelectorAll("button[data-id]").forEach(btn=>{
+        btn.addEventListener("click", ()=>{
+          const n = nodeById[btn.dataset.id];
+          if(!n) return;
+          focusId = n.id;
+          camera.k = Math.max(camera.k, 1.2);
+          camera.x = W/2 - n.x * camera.k;
+          camera.y = H/2 - n.y * camera.k;
+          draw();
+        });
+      });
+    } else {
+      hitsBox.style.display = "none";
+      hitsBox.innerHTML = "";
+    }
+  }
+
+  function loop(){
+    for(let i=0;i<2;i++) tick();
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  svg.addEventListener("mousedown", (e)=>{
+    if(e.button!==0) return;
+    panning = {sx: e.clientX, sy: e.clientY, cx: camera.x, cy: camera.y};
+    moved = false;
+    svg.style.cursor = "grabbing";
+  });
+  window.addEventListener("mousemove", (e)=>{
+    if(draggingNode){
+      const w = worldFromEvent(e);
+      const n = nodeById[draggingNode];
+      if(n){ n.x = w.x; n.y = w.y; n.vx=0; n.vy=0; }
+      moved = true;
+      return;
+    }
+    if(panning){
+      const dx = e.clientX - panning.sx;
+      const dy = e.clientY - panning.sy;
+      if(Math.abs(dx)+Math.abs(dy) > 3) moved = true;
+      const r = svg.getBoundingClientRect();
+      camera.x = panning.cx + dx / r.width * W;
+      camera.y = panning.cy + dy / r.height * H;
+    }
+  });
+  window.addEventListener("mouseup", ()=>{
+    if(draggingNode){
+      const n = nodeById[draggingNode];
+      if(n && n.pinned){
+        n.fx = n.x;
+        n.fy = n.y;
+      }
+    }
+    draggingNode = null;
+    panning = null;
+    svg.style.cursor = "grab";
+  });
+  svg.addEventListener("wheel", (e)=>{
+    e.preventDefault();
+    const r = svg.getBoundingClientRect();
+    const sx = (e.clientX - r.left) / r.width * W;
+    const sy = (e.clientY - r.top) / r.height * H;
+    const before = {
+      x: (sx - camera.x) / camera.k,
+      y: (sy - camera.y) / camera.k,
+    };
+    const factor = e.deltaY < 0 ? 1.12 : 1/1.12;
+    camera.k = Math.min(4, Math.max(0.25, camera.k * factor));
+    camera.x = sx - before.x * camera.k;
+    camera.y = sy - before.y * camera.k;
+  }, {passive:false});
+
+  function bindFilters(){
+    const search = document.getElementById("g-search");
+    const status = document.getElementById("g-status");
+    const nos = document.getElementById("g-nos");
+    search.addEventListener("input", ()=>{ filters.q = search.value || ""; focusId = null; });
+    status.addEventListener("change", ()=>{ filters.status = (status.value||"").toLowerCase(); });
+    nos.addEventListener("change", ()=>{ filters.nos = nos.value || ""; });
+    ["case","lawyer","firm"].forEach(t=>{
+      document.getElementById("g-show-"+t).addEventListener("change", (e)=>{
+        filters.show[t] = e.target.checked;
+      });
+    });
+    document.getElementById("g-reset").addEventListener("click", ()=>{
+      filters.q=""; filters.status=""; filters.nos="";
+      filters.show={case:true,lawyer:true,firm:true};
+      search.value=""; status.value=""; nos.value="";
+      document.getElementById("g-show-case").checked=true;
+      document.getElementById("g-show-lawyer").checked=true;
+      document.getElementById("g-show-firm").checked=true;
+      focusId=null;
+      camera={x:0,y:0,k:1};
+    });
+  }
+  bindFilters();
+  requestAnimationFrame(loop);
+})();
+</script>
+{% endblock %}

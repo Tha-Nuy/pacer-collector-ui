@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PACER Collector · GitHub{% if crumb %} · {{ crumb }}{% endif %}</title>
+<style>
+  :root{
+    --paper:#F4F3EE; --panel:#FFFFFF; --ink:#15202B; --ink-soft:#46535F;
+    --ink-faint:#8A949C; --line:#DCD9D0; --line-hard:#C7C3B8; --blue:#234E70;
+    --blue-soft:#EAF0F5; --amber:#9A6700; --amber-soft:#FBF3E2; --green:#2F6B4F;
+    --green-soft:#E7F1EC; --slate:#6B7280; --red:#9B2C2C;
+    --sql:#3C7A3E; --sql-soft:#E7F1E5; --sql-line:#BcdcBc;
+    --graph:#E0A72E; --graph-soft:#FBF1D9; --graph-line:#EAD8A6;
+    --case:#2F7D4F; --lawyer:#2E6FA6; --firm:#C0453B;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink)}
+  a{color:inherit;text-decoration:none}
+  .mono{font-family:var(--mono)}
+  .eyebrow{font:600 11px/1.2 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:8px}
+  h2.title{font:700 22px var(--sans);letter-spacing:-.01em;margin:0}
+  .sub{font:13px/1.6 var(--sans);color:var(--ink-soft)}
+  header.bar{background:var(--panel);border-bottom:1px solid var(--line-hard);
+    padding:12px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:9px}
+  .seal{width:28px;height:28px;background:var(--ink);border-radius:4px;
+    display:grid;place-items:center;color:var(--paper);font-weight:700;font-size:14px}
+  .brand b{font:700 15px var(--sans);letter-spacing:-.01em}
+  .nav{display:flex;gap:12px;font:12.5px var(--sans);color:var(--ink-soft)}
+  .nav a:hover{color:var(--blue)}
+  .crumb{display:flex;align-items:center;gap:8px;font:12.5px var(--sans);color:var(--ink-faint)}
+  .crumb b{color:var(--ink)}
+  .spacer{flex:1}
+  .meter{display:flex;align-items:center;gap:10px}
+  .meter .amt{font:700 13px var(--mono)}
+  .meter .cap{font:11px var(--mono);color:var(--ink-faint)}
+  .meter-link{font:600 12px var(--sans);color:var(--blue);border:1px solid var(--line);
+    border-radius:3px;padding:5px 10px;background:var(--panel)}
+  .meter-link:hover{border-color:var(--blue)}
+  .meter-link.active{background:var(--blue-soft);border-color:#CADAE6}
+  .track{width:120px;height:6px;background:#E7E4DB;border-radius:99px;overflow:hidden}
+  .fill{height:100%;background:var(--blue);transition:width .4s}
+  .fill.over{background:var(--amber)}
+  .who{font:12px var(--mono);color:var(--ink-soft)}
+  .signout{border:1px solid var(--line);border-radius:3px;background:none;cursor:pointer;
+    padding:6px 10px;font:12px var(--sans);color:var(--ink-soft)}
+  .tokenbar{background:var(--green-soft);border-bottom:1px solid #CDE3D6;
+    padding:6px 22px;font:11.5px var(--mono);color:var(--green)}
+  main{max-width:920px;margin:0 auto;padding:30px 22px 80px}
+  main.wide{max-width:1080px}
+  .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+  .legend{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font:12px var(--sans);color:var(--ink-soft)}
+  h1{font:700 24px var(--sans);letter-spacing:-.01em;margin:0 0 4px}
+  .btn{display:inline-flex;align-items:center;gap:7px;font:600 13px var(--sans);
+    color:#fff;background:var(--blue);border:1px solid var(--blue);border-radius:3px;
+    padding:9px 16px;cursor:pointer}
+  .btn.small{font:600 12px var(--sans);padding:6px 11px}
+  .btn.quiet{background:var(--panel);color:var(--blue);border-color:var(--line)}
+  .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line-hard)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:18px}
+  label.f{display:block}
+  label.f span{font:600 11px var(--sans);color:var(--ink-soft);letter-spacing:.04em}
+  label.f input,label.f select{width:100%;margin-top:5px;padding:9px 11px;font:13px var(--sans);
+    color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:3px;outline:none}
+  label.f input.mono{font-family:var(--mono)}
+  label.f input:focus{border-color:var(--blue)}
+  .grid{display:grid;gap:13px}
+  .pill{font:600 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;
+    padding:3px 7px;border-radius:3px;border:1px solid}
+  .pill.closed{color:var(--slate);background:#EEF0F1;border-color:#DDE0E2}
+  .pill.open{color:var(--green);background:var(--green-soft);border-color:#CDE3D6}
+  .pill.cl{color:var(--green);background:var(--green-soft);border-color:#CDE3D6}
+  .pill.cmecf{color:var(--blue);background:var(--blue-soft);border-color:#CADAE6}
+  .pill.paid{color:var(--amber);background:var(--amber-soft);border-color:#EAD9B0}
+  .pill.muted{color:var(--ink-soft);background:#EEEBE3;border-color:var(--line)}
+  .pill.unavail{color:var(--slate);background:#F3F4F6;border-color:#E5E7EB}
+  .err{display:flex;gap:8px;background:#FBEDEC;border:1px solid #E7C4C2;
+    border-radius:3px;padding:10px 12px;font:12.5px/1.4 var(--sans);color:var(--red);max-width:620px}
+  .note{display:flex;gap:9px;background:var(--amber-soft);border:1px solid #EAD9B0;
+    border-radius:4px;padding:11px 13px;font:12.5px/1.5 var(--sans);color:#6B4A05;max-width:720px}
+  details.docket-row{border-bottom:1px solid var(--line)}
+  details.docket-row:last-child{border-bottom:none}
+  details.docket-row summary{
+    display:flex;gap:10px;align-items:flex-start;padding:10px 16px;cursor:pointer;list-style:none
+  }
+  details.docket-row summary::-webkit-details-marker{display:none}
+  details.docket-row summary:hover{background:#FAFAF8}
+  details.docket-row .docket-short{font:600 13px var(--sans);color:var(--ink);line-height:1.35}
+  details.docket-row .docket-preview{flex:1;min-width:0;font-size:12.5px;line-height:1.45;color:var(--ink-soft)}
+  details.docket-row .docket-full{
+    padding:6px 16px 14px 16px;font:12.5px/1.6 var(--sans);color:var(--ink-soft);white-space:pre-wrap;
+    border-top:1px dashed var(--line);margin-top:6px
+  }
+  details.docket-row[open] summary .docket-short{color:var(--blue)}
+  details.panel > summary::-webkit-details-marker{display:none}
+  details.panel > summary::marker{content:''}
+</style>
+</head>
+<body>
+
+{% if login_id %}
+<header class="bar">
+  <a class="brand" href="{% url 'landing' %}">
+    <span class="seal">§</span><b>PACER Collector</b>
+    <span class="pill muted" style="font-size:10px;margin-left:4px">github · single-user</span>
+  </a>
+  <nav class="nav">
+    {% if mdl_nav %}
+    <a href="{% url 'mdl_portal' %}">MDL Portal</a>
+    <a href="{% url 'landing' %}">Return</a>
+    <a href="{% url 'mdl_inventory' %}">MDL Inventory</a>
+    <a href="{% url 'background_tasks' %}">Tasks{% if background_task_count %} ({{ background_task_count }}){% endif %}</a>
+    {% else %}
+    <a href="{% url 'locator' %}">Locator</a>
+    <a href="{% url 'cmecf' %}">CM/ECF</a>
+    <a href="{% url 'inventory' %}">Inventory</a>
+    <a href="{% url 'mdl_portal' %}">MDL Portal</a>
+    <a href="{% url 'background_tasks' %}"{% if crumb == "Tasks" %} style="color:var(--blue);font-weight:700"{% endif %}>
+      Tasks{% if background_task_count %} ({{ background_task_count }}){% endif %}
+    </a>
+    {% endif %}
+  </nav>
+  {% if crumb %}<div class="crumb">› <b>{{ crumb }}</b></div>{% endif %}
+  <div class="spacer"></div>
+  <div class="meter">
+    <span class="amt" style="{% if billing_over %}color:var(--amber){% endif %}">${{ billing|floatformat:2 }}</span>
+    <span class="cap">{% if billing_cap %}/ ${{ billing_cap|floatformat:0 }}{% else %}/ no cap{% endif %}</span>
+    <div class="track"><div class="fill {% if billing_over %}over{% endif %}" style="width:{{ billing_pct }}%"></div></div>
+    {% if billing_cap_label %}<span class="cap">{{ billing_cap_label }}</span>{% endif %}
+    <a href="{% url 'usage' %}" class="meter-link{% if crumb == 'Usage' %} active{% endif %}">Usage</a>
+    <a href="{% url 'settings' %}" class="meter-link{% if crumb == 'Settings' %} active{% endif %}">Settings</a>
+  </div>
+  <span class="who">{{ login_id }}</span>
+</header>
+<div class="tokenbar">
+  {% if skip_cl %}CourtListener bypassed{% elif has_cl_token %}CL token active · {{ cl_tier.label }} tier{% else %}No CL token{% endif %}
+  {% if cl_tier_status.limit_mode == 'minute_hour' %}
+    · {{ cl_tier_status.queries_min }}/{{ cl_tier_status.queries_min_limit }} req/min
+    · {{ cl_tier_status.queries_hour }}/{{ cl_tier_status.queries_hour_limit }} req/hr
+  {% elif cl_tier_status.queries_limit %}
+    · {{ cl_tier_status.queries_day }}/{{ cl_tier_status.queries_limit }} queries today
+  {% endif %}
+  {% if pacer_locked %} · PACER waiver locked{% endif %}
+  · session cached
+</div>
+{% endif %}
+
+<main{% if wide %} class="wide"{% endif %}>
+  {% block body %}{% endblock %}
+</main>
+
+{% if login_id %}
+<div id="batch-toast" hidden
+     style="position:fixed;right:18px;bottom:18px;z-index:9999;width:min(360px,calc(100vw - 32px));
+            background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(15,23,42,.14);
+            padding:12px 14px;font:13px var(--sans)">
+  <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:8px">
+    <div id="batch-toast-head" style="flex:1;min-width:0">
+      <div id="batch-toast-eyebrow" class="eyebrow" style="margin:0">Background job</div>
+      <div id="batch-toast-title" style="font:600 13.5px var(--sans);margin-top:2px">Running…</div>
+      <div id="batch-toast-hint" class="sub" style="font-size:11px;margin-top:4px;display:none;color:var(--blue)">Click for results ›</div>
+    </div>
+    <button type="button" id="batch-toast-close" class="btn quiet small" style="padding:2px 8px" title="Dismiss">×</button>
+  </div>
+  <div id="batch-toast-body" style="cursor:default">
+    <div class="mono" id="batch-toast-current" style="font-size:11.5px;color:var(--ink-faint);margin-bottom:8px;min-height:1.2em"></div>
+    <div style="height:6px;background:#E4E4E7;border-radius:99px;overflow:hidden;margin-bottom:8px">
+      <div id="batch-toast-bar" style="height:100%;width:0%;background:var(--blue);transition:width .25s"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;gap:8px;font:11.5px var(--mono);color:var(--ink-faint)">
+      <span id="batch-toast-counts">0 / 0</span>
+      <span id="batch-toast-status">queued</span>
+    </div>
+    <div id="batch-toast-msg" class="mono" style="font-size:11px;color:var(--ink-soft);margin-top:8px;max-height:4.5em;overflow:auto;white-space:pre-wrap"></div>
+  </div>
+  <div id="batch-toast-actions" style="display:none;margin-top:10px">
+    <button type="button" id="batch-toast-cancel" class="btn quiet small" style="color:var(--red)">Cancel task</button>
+    <a href="{% url 'background_tasks' %}" class="sub" style="font-size:11px;margin-left:8px;color:var(--blue)">All tasks ›</a>
+  </div>
+</div>
+<script>
+(function(){
+  var panel = document.getElementById('batch-toast');
+  if (!panel) return;
+  var activeUrl = "{% url 'bulk_job_active' %}";
+  var dismissUrl = "{% url 'bulk_job_dismiss' %}";
+  var pollTimer = null;
+  var resultsUrl = "";
+  var cancelUrl = "";
+  var finished = false;
+  var csrftoken = (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || "";
+
+  function show(){ panel.hidden = false; }
+  function hide(){ panel.hidden = true; }
+
+  function render(data){
+    show();
+    finished = data.status === 'done' || data.status === 'failed' || data.status === 'canceled';
+    resultsUrl = data.results_url || '';
+    var mode = data.job_mode || 'batch';
+    var noun = mode === 'single_case' ? 'Case run'
+      : (mode === 'estimate_prefetch' ? 'Cost estimates'
+      : (mode === 'associated_cases' ? 'Associated Cases'
+      : (mode === 'mdl_discovery' ? 'MDL member search'
+      : (mode === 'mdl_download' ? 'MDL documents' : 'Batch'))));
+    document.getElementById('batch-toast-eyebrow').textContent =
+      mode === 'single_case' ? 'Background case'
+      : (mode === 'estimate_prefetch' ? 'Background estimates'
+      : (mode === 'associated_cases' ? 'Background associations'
+      : (mode === 'mdl_discovery' ? 'MDL member search'
+      : (mode === 'mdl_download' ? 'MDL documents' : 'Background batch'))));
+    document.getElementById('batch-toast-title').textContent = finished
+      ? (data.status === 'failed' ? noun + ' failed'
+        : (data.status === 'canceled' ? noun + ' canceled' : noun + ' complete'))
+      : noun + ' running';
+    var hint = document.getElementById('batch-toast-hint');
+    hint.textContent = mode === 'single_case' ? 'Click to open case ›'
+      : ((mode === 'estimate_prefetch' || mode === 'associated_cases')
+        ? 'Click to reload case ›'
+        : ((mode === 'mdl_discovery' || mode === 'mdl_download')
+          ? 'Click to open the MDL ›' : 'Click for results ›'));
+    hint.style.display = finished && resultsUrl ? 'block' : 'none';
+    var head = document.getElementById('batch-toast-head');
+    var body = document.getElementById('batch-toast-body');
+    if (finished && resultsUrl) {
+      head.style.cursor = 'pointer';
+      body.style.cursor = 'pointer';
+      panel.style.outline = '1px solid transparent';
+    } else {
+      head.style.cursor = 'default';
+      body.style.cursor = 'default';
+    }
+    document.getElementById('batch-toast-current').textContent = data.current || data.message || '';
+    document.getElementById('batch-toast-bar').style.width = (data.pct || 0) + '%';
+    document.getElementById('batch-toast-bar').style.background = data.status === 'failed' ? 'var(--red)' : (finished ? '#16a34a' : 'var(--blue)');
+    document.getElementById('batch-toast-counts').textContent =
+      (data.done || 0) + ' / ' + (data.total || 0) +
+      (data.errors ? (' · ' + data.errors + ' err') : '');
+    document.getElementById('batch-toast-status').textContent =
+      data.cancel_requested && !finished ? 'canceling…' : (data.status || '');
+    var lines = (data.log_tail || []).slice(-3);
+    document.getElementById('batch-toast-msg').textContent = lines.join('\n') || (data.message || '');
+
+    cancelUrl = data.cancel_url || '';
+    var actions = document.getElementById('batch-toast-actions');
+    var cancelBtn = document.getElementById('batch-toast-cancel');
+    actions.style.display = finished ? 'none' : 'block';
+    cancelBtn.disabled = !data.cancelable;
+    cancelBtn.textContent = data.cancel_requested ? 'Canceling…' : 'Cancel task';
+  }
+
+  function cancelTask(e){
+    e.stopPropagation();
+    if (!cancelUrl) return;
+    if (!window.confirm('Cancel this task? Work already downloaded and saved is kept.')) return;
+    var btn = document.getElementById('batch-toast-cancel');
+    btn.disabled = true;
+    btn.textContent = 'Canceling…';
+    fetch(cancelUrl, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {'X-CSRFToken': csrftoken, 'Accept': 'application/json'}
+    }).then(function(r){ return r.json(); })
+      .then(function(data){ if (data && data.id) render(data); })
+      .catch(function(){});
+  }
+
+  function goResults(e){
+    if (e && e.target && e.target.id === 'batch-toast-close') return;
+    if (e && e.target && e.target.id === 'batch-toast-cancel') return;
+    if (finished && resultsUrl) window.location.href = resultsUrl;
+  }
+  document.getElementById('batch-toast-cancel').addEventListener('click', cancelTask);
+  document.getElementById('batch-toast-head').addEventListener('click', goResults);
+  document.getElementById('batch-toast-body').addEventListener('click', goResults);
+
+  function poll(){
+    fetch(activeUrl, {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+      .then(function(r){ return r.json(); })
+      .then(function(data){
+        if (!data || !data.id) {
+          hide();
+          return;
+        }
+        render(data);
+        if (data.status === 'queued' || data.status === 'running') {
+          pollTimer = setTimeout(poll, 1500);
+        }
+      })
+      .catch(function(){ pollTimer = setTimeout(poll, 3000); });
+  }
+
+  document.getElementById('batch-toast-close').addEventListener('click', function(e){
+    e.stopPropagation();
+    fetch(dismissUrl, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {'X-CSRFToken': csrftoken, 'Accept': 'application/json'}
+    }).finally(function(){ hide(); if (pollTimer) clearTimeout(pollTimer); });
+  });
+
+  poll();
+})();
+</script>
+{% endif %}
+</body>
+</html>

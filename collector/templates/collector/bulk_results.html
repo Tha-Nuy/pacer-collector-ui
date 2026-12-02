@@ -1,0 +1,70 @@
+{% extends "collector/base.html" %}
+{% block body %}
+<div class="eyebrow">Bulk · Results</div>
+<h2 class="title">Batch results</h2>
+<div class="sub" style="margin:6px 0 16px">
+  Source: <span class="mono">{{ job.source_name|default:"—" }}</span>
+  · status <span class="mono">{{ job.status }}</span>
+  · {{ ok_count }} saved · {{ err_count }} error{{ err_count|pluralize }}
+</div>
+
+<div class="panel" style="padding:0;overflow:hidden;margin-bottom:16px">
+  <div style="padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <span style="font:600 13px var(--sans)">Cases</span>
+    <a href="{% url 'inventory' %}" class="sub" style="color:var(--blue)">Open inventory ›</a>
+  </div>
+  <table style="width:100%;border-collapse:collapse;font:12.5px var(--sans)">
+    <thead>
+      <tr style="text-align:left;border-bottom:1px solid var(--line);color:var(--ink-faint)">
+        <th style="padding:10px 12px">Status</th>
+        <th style="padding:10px 12px">Court</th>
+        <th style="padding:10px 12px">Docket</th>
+        <th style="padding:10px 12px">Detail</th>
+        <th style="padding:10px 12px"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr style="border-bottom:1px solid var(--line)">
+        <td style="padding:10px 12px">
+          {% if r.status == "done" %}
+            <span class="pill cl">done</span>
+          {% elif r.status == "error" %}
+            <span class="pill unavail">error</span>
+          {% elif r.status == "running" %}
+            <span class="pill paid">running</span>
+          {% else %}
+            <span class="pill muted">{{ r.status|default:"pending" }}</span>
+          {% endif %}
+        </td>
+        <td class="mono" style="padding:10px 12px">{{ r.court_id }}</td>
+        <td class="mono" style="padding:10px 12px">{{ r.docket }}</td>
+        <td style="padding:10px 12px;color:var(--ink-soft);font-size:12px">
+          {% if r.error %}{{ r.error }}{% elif r.status == "done" %}Saved to inventory{% else %}—{% endif %}
+        </td>
+        <td style="padding:10px 12px">
+          {% if r.in_inventory and r.case_key %}
+          <a href="{% url 'inventory_detail' r.case_key %}" style="color:var(--blue)">open ›</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="padding:16px" class="sub">No rows on this job.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if error_queue %}
+<div class="panel" style="margin-bottom:16px">
+  <div class="eyebrow" style="margin-bottom:8px">Error queue</div>
+  <div style="display:grid;gap:6px">
+    {% for e in error_queue %}
+    <div class="mono" style="font-size:12px">{{ e.court_id }} · {{ e.docket }} — {{ e.reason }}</div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<a class="btn quiet" href="{% url 'cmecf' %}">← CM/ECF</a>
+{% endblock %}

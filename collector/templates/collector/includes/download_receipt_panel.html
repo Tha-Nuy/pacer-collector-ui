@@ -1,0 +1,31 @@
+{% load static %}
+<details class="panel" style="margin:16px 0;padding:0;overflow:hidden">
+  <summary style="padding:12px 16px;cursor:pointer;font:600 13px var(--sans);list-style:none">
+    Download receipt
+    <span class="mono sub" style="font-weight:400;font-size:11px;margin-left:8px">{{ download_records|length }} pull{{ download_records|length|pluralize }}</span>
+  </summary>
+  <div style="padding:0 16px 16px">
+    <input type="search" class="history-filter mono" data-filter-target="#download-receipt-list"
+           placeholder="Search downloads…" style="width:100%;margin:10px 0;padding:8px 10px;border:1px solid var(--line);border-radius:4px;font-size:12px">
+    <div id="download-receipt-list">
+      {% for d in download_records %}
+      <div class="history-row" data-search="{{ d.timestamp|date:'Y-m-d H:i' }} {{ d.entry_no }} {{ d.short_description }} {{ d.filename }} {{ d.source }} {{ d.cost }}"
+           style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:12px">
+        <div style="flex:1;min-width:0">
+          <span class="mono" style="color:var(--ink-faint)">{{ d.timestamp|date:"m/d H:i" }}</span>
+          · #{{ d.entry_no|default:"—" }}
+          · {{ d.short_description|default:d.filename|truncatechars:60 }}
+          {% if d.filename %}<div class="mono" style="font-size:10.5px;color:var(--ink-faint);margin-top:2px">{{ d.filename }}</div>{% endif %}
+        </div>
+        <div style="text-align:right;white-space:nowrap">
+          {% if d.source == "courtlistener" %}<span class="pill cl" style="font-size:10px">CL</span>{% endif %}
+          <span class="mono">${{ d.cost|floatformat:2 }}</span>
+          {% if d.pages %}<div class="mono" style="font-size:10px;color:var(--ink-faint)">{{ d.pages }} pg</div>{% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <div class="sub" style="padding:12px 0">No downloads yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+</details>

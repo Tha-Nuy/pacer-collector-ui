@@ -1,0 +1,24 @@
+{
+  "assigned_to_str": "Jack B. Weinstein",
+  "referred_to_str": "Joan M. Azrack, MJ",
+  "date_filed": "1979-05-14",
+  "date_terminated": "2010-06-10",
+  "date_last_filing": "2020-03-13",
+  "court_id": "nyed",
+  "docket_number": "1:79-md-00381",
+  "case_name": "In Re: Agent Orange",
+  "case_name_raw": "In Re: Agent Orange",
+  "federal_dn_office_code": "1",
+  "federal_dn_case_type": "md",
+  "federal_dn_judge_initials_assigned": "JBW",
+  "federal_dn_judge_initials_referred": "JXA",
+  "federal_defendant_number": null,
+  "input": {
+    "court_id": "nyed",
+    "docket_str": "1:79-md-00381",
+    "pacer_case_id": "62423",
+    "resolved_title": "1:79-md-00381-JBW-JXA In Re: Agent Orange (closed 06/10/2010)"
+  },
+  "passthrough": {},
+  "pacer_receipt": null
+}

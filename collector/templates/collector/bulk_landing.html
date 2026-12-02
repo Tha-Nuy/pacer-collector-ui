@@ -1,0 +1,308 @@
+{% extends "collector/base.html" %}
+{% block body %}
+<div class="eyebrow">Bulk · Request landing</div>
+<h2 class="title">Request landing page</h2>
+<div class="sub" style="margin:6px 0 10px">
+  Source: <span class="mono">{{ draft.source_name }}</span>
+  · {{ counts.total }} row{{ counts.total|pluralize }}
+  · <b id="final-count">{{ counts.selected }}</b> in final run list
+</div>
+{% if saved %}<div class="note" style="margin-bottom:14px">Draft saved for this session.</div>{% endif %}
+{% if request.GET.error %}<div class="err" style="margin-bottom:10px">⚠ {{ request.GET.error }}</div>{% endif %}
+{% for e in errors %}<div class="err" style="margin-bottom:10px">⚠ {{ e }}</div>{% endfor %}
+
+<form method="post" id="bulk-landing-form">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="save" id="form-action">
+
+  {# ── Case Reiterate ── #}
+  <div class="panel" style="margin-bottom:16px;padding:0;overflow:hidden">
+    <div style="padding:12px 16px;border-bottom:1px solid var(--line);background:#FDF2F4">
+      <div class="eyebrow">Case reiterate</div>
+      <div style="font:600 14px var(--sans);margin-top:4px">DB existence · include · rerun → final run list</div>
+      <div class="mono sub" style="margin-top:6px;font-size:11.5px">
+        valid {{ counts.valid }} · invalid {{ counts.invalid }} · in inventory {{ counts.in_inventory }} · selected <span id="final-count-pill">{{ counts.selected }}</span>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font:12.5px var(--sans)">
+        <thead>
+          <tr style="text-align:left;border-bottom:1px solid var(--line);color:var(--ink-faint)">
+            <th style="padding:10px 12px">Include</th>
+            <th style="padding:10px 12px">Rerun</th>
+            <th style="padding:10px 12px">Court</th>
+            <th style="padding:10px 12px">Docket</th>
+            <th style="padding:10px 12px">Inventory</th>
+            <th style="padding:10px 12px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in draft.rows %}
+          <tr class="bulk-row" data-ok="{{ r.ok|yesno:'1,0' }}" data-inv="{{ r.in_inventory|yesno:'1,0' }}"
+              style="border-bottom:1px solid var(--line){% if not r.ok %};opacity:.55{% endif %}">
+            <td style="padding:10px 12px">
+              {% if r.ok %}
+              <input type="checkbox" name="include" value="{{ r.case_key }}" class="bulk-include"
+                     {% if r.include %}checked{% endif %}>
+              {% else %}—{% endif %}
+            </td>
+            <td style="padding:10px 12px">
+              {% if r.ok and r.in_inventory %}
+              <input type="checkbox" name="rerun" value="{{ r.case_key }}" class="bulk-rerun"
+                     {% if r.rerun %}checked{% endif %} title="Re-run even though already in inventory">
+              {% else %}
+              <span class="mono" style="font-size:11px;color:var(--ink-faint)">n/a</span>
+              {% endif %}
+            </td>
+            <td class="mono" style="padding:10px 12px">{{ r.court_id }}</td>
+            <td class="mono" style="padding:10px 12px">{{ r.docket }}</td>
+            <td style="padding:10px 12px">
+              {% if not r.ok %}
+                <span class="pill unavail">invalid</span>
+                <span class="mono sub" style="font-size:11px">{{ r.error }}</span>
+              {% elif r.in_inventory %}
+                <span class="pill muted">in DB</span>
+              {% else %}
+                <span class="pill cl">new</span>
+              {% endif %}
+            </td>
+            <td style="padding:10px 12px">
+              {% if r.in_inventory and r.case_key %}
+              <a href="{% url 'inventory_detail' r.case_key %}" class="sub" style="color:var(--blue);font-size:12px">open ›</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div style="padding:12px 16px;border-top:1px solid var(--line);background:#FAFAF8">
+      <div class="eyebrow" style="margin-bottom:6px">Final run list</div>
+      <div class="mono" style="font-size:12px" id="final-list-preview">
+        {% if final_rows %}
+          {% for r in final_rows %}{{ r.court_id }} · {{ r.docket }}{% if not forloop.last %} · {% endif %}{% endfor %}
+        {% else %}
+          <span style="color:var(--ink-faint)">None selected (include new cases, or check Rerun for inventory cases)</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# ── Layer Setting ── #}
+  <div class="panel" style="margin-bottom:16px;padding:0;overflow:hidden">
+    <div style="padding:12px 16px;border-bottom:1px solid var(--line);background:#EFF6FF">
+      <div class="eyebrow">Layer setting</div>
+      <div style="font:600 14px var(--sans);margin-top:4px">API usage · Entries · Fetch</div>
+    </div>
+    <div style="padding:16px;display:grid;gap:22px">
+
+      <div>
+        <div class="eyebrow" style="margin-bottom:10px">API usage setting</div>
+        <h3 style="font:600 14px var(--sans);margin:0 0 10px">Exclusive API</h3>
+        <label style="display:flex;gap:10px;align-items:flex-start;font:13px var(--sans);margin-bottom:10px;cursor:pointer">
+          <input type="radio" name="api_mode" value="pacer_only" class="api-mode"
+            {% if policy.api_mode == "pacer_only" %}checked{% endif %}>
+          <span><b>PACER only</b> — never CourtListener. Limit: hard stop.</span>
+        </label>
+        <label style="display:flex;gap:10px;align-items:flex-start;font:13px var(--sans);margin-bottom:10px;cursor:pointer">
+          <input type="radio" name="api_mode" value="cl_only" class="api-mode"
+            {% if policy.api_mode == "cl_only" %}checked{% endif %}>
+          <span><b>CL only</b> — never PACER. Wait or hard-stop on rate limit. Missing entries/attorneys → error queue, no DB write.</span>
+        </label>
+        <label style="display:flex;gap:10px;align-items:flex-start;font:13px var(--sans);margin-bottom:14px;cursor:pointer">
+          <input type="radio" name="api_mode" value="cl_then_pacer" class="api-mode"
+            {% if policy.api_mode == "cl_then_pacer" %}checked{% endif %}>
+          <span><b>CL → PACER cascade</b> — CL first; miss or CL rate-limit may fall to PACER.</span>
+        </label>
+
+        <h3 style="font:600 14px var(--sans);margin:0 0 10px">Limit behaviour</h3>
+        <div id="limit-options" style="display:grid;gap:8px">
+          <label class="limit-opt" data-modes="pacer_only cl_only cl_then_pacer" style="display:flex;gap:10px;align-items:flex-start;font:13px var(--sans);cursor:pointer">
+            <input type="radio" name="limit_behaviour" value="hard_stop"
+              {% if policy.limit_behaviour == "hard_stop" %}checked{% endif %}>
+            <span><b>Hard stop</b> — fail the row on rate-limit / miss (no wait, no fallback).</span>
+          </label>
+          <label class="limit-opt" data-modes="cl_only" style="display:flex;gap:10px;align-items:flex-start;font:13px var(--sans);cursor:pointer">
+            <input type="radio" name="limit_behaviour" value="wait"
+              {% if policy.limit_behaviour == "wait" %}checked{% endif %}>
+            <span><b>Wait</b> — backoff until CL window resets, then retry (CL only).</span>
+          </label>
+          <label class="limit-opt" data-modes="cl_then_pacer" style="display:flex;gap:10px;align-items:flex-start;font:13px var(--sans);cursor:pointer">
+            <input type="radio" name="limit_behaviour" value="fallback_to_pacer"
+              {% if policy.limit_behaviour == "fallback_to_pacer" %}checked{% endif %}>
+            <span><b>Fallback to PACER</b> — switch that row to CM/ECF (cascade only).</span>
+          </label>
+        </div>
+        <div class="mono sub" style="margin-top:10px;font-size:11.5px" id="api-caption"></div>
+      </div>
+
+      <div>
+        <div class="eyebrow" style="margin-bottom:10px">Layer activation · Entries</div>
+        <label style="display:flex;gap:10px;align-items:flex-start;font:13px var(--sans);margin-bottom:8px;cursor:pointer">
+          <input type="checkbox" name="entries_docket" {% if policy.entries_docket %}checked{% endif %}>
+          <span><b>Docket entries</b> — get docket sheet / entry list</span>
+        </label>
+        <label style="display:flex;gap:10px;align-items:flex-start;font:13px var(--sans);margin-bottom:8px;cursor:pointer">
+          <input type="checkbox" name="entries_attorneys" {% if policy.entries_attorneys %}checked{% endif %}>
+          <span><b>Attorneys / parties</b></span>
+        </label>
+        <label style="display:flex;gap:10px;align-items:flex-start;font:13px var(--sans);cursor:pointer">
+          <input type="checkbox" name="entries_case_detail" {% if policy.entries_case_detail %}checked{% endif %}>
+          <span><b>Case detail</b> — title, status, NoS, dates from Entries payload</span>
+        </label>
+      </div>
+
+      <div>
+        <div class="eyebrow" style="margin-bottom:10px">Layer activation · Fetch</div>
+        <label style="display:flex;gap:10px;align-items:flex-start;font:13px var(--sans);margin-bottom:12px;cursor:pointer">
+          <input type="checkbox" name="fetch_enabled" id="fetch-enabled" {% if policy.fetch_enabled %}checked{% endif %}>
+          <span><b>Enable Fetch Layer</b> — download PDFs after Entries</span>
+        </label>
+        <div id="fetch-opts" style="{% if not policy.fetch_enabled %}opacity:.45;pointer-events:none{% endif %}">
+          <div class="sub" style="margin-bottom:8px;font-size:12.5px">
+            Doc type filter — presets and/or regex keys (all empty = every available type). Match is OR across selections.
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px 16px;margin-bottom:12px">
+            {% for t in doc_type_presets %}
+            <label style="display:flex;gap:6px;align-items:center;font:12.5px var(--sans);cursor:pointer">
+              <input type="checkbox" name="fetch_doc_types" value="{{ t }}"
+                {% if t in policy.fetch_doc_types %}checked{% endif %}>
+              <span class="mono">{{ t }}</span>
+            </label>
+            {% endfor %}
+          </div>
+          <label class="f" style="margin-bottom:12px">
+            <span>Regex keys <span class="sub" style="font-weight:400">(one per line, or <span class="mono">;</span>-separated; <span class="mono">#</span> comments ok)</span></span>
+            <textarea name="fetch_doc_regex_text" rows="4" class="mono"
+              style="width:100%;padding:10px;font-family:var(--mono);border:1px solid var(--line);border-radius:3px;font-size:12px"
+              placeholder="complaint|amended complaint&#10;motion to dismiss&#10;\bstipulation\b">{{ regex_text }}</textarea>
+          </label>
+          <label style="display:flex;gap:10px;align-items:flex-start;font:13px var(--sans);cursor:pointer">
+            <input type="checkbox" name="fetch_free_only" {% if policy.fetch_free_only %}checked{% endif %}>
+            <span><b>Free only?</b> — RECAP / free PDFs only; skip Buy on PACER paid downloads</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ── Error queue (placeholder until runner) ── #}
+  <div class="panel" style="margin-bottom:16px">
+    <div class="eyebrow" style="margin-bottom:8px">Error queue</div>
+    {% if error_queue %}
+      <div style="display:grid;gap:6px">
+        {% for e in error_queue %}
+        <div class="mono" style="font-size:12px">{{ e.court_id }} · {{ e.docket }} — {{ e.reason }}</div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="sub" style="font-size:12.5px">Empty. When Start runs, CL-only failures (missing entries/attorneys, wait exhausted) land here with no DB write.</div>
+    {% endif %}
+  </div>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <button class="btn" type="submit" formaction="{% url 'bulk_landing' %}" onclick="document.getElementById('form-action').value='save'">Save draft</button>
+    <button class="btn" type="submit" formaction="{% url 'bulk_start' %}" formmethod="post"
+            onclick="document.getElementById('form-action').value='start'"
+            {% if counts.selected == 0 %}disabled title="Select at least one case in the final run list"{% endif %}>
+      Start batch
+    </button>
+    <button class="btn quiet" type="submit" formaction="{% url 'bulk_landing' %}" onclick="document.getElementById('form-action').value='clear'">Clear draft</button>
+    <a class="sub" href="{% url 'cmecf' %}" style="color:var(--blue)">← Import another CSV</a>
+  </div>
+  <div class="sub" style="margin-top:10px;font-size:12.5px;max-width:640px">
+    Start runs in the background. A progress panel appears at the bottom-right — you can navigate away safely.
+  </div>
+</form>
+
+{{ limit_by_mode|json_script:"limit-by-mode-data" }}
+<script>
+(function(){
+  var LIMIT_BY_MODE = JSON.parse(document.getElementById('limit-by-mode-data').textContent);
+  var CAPTIONS = {
+    pacer_only: 'PACER only · hard stop · never CourtListener',
+    cl_only: 'CL only · wait or hard stop on rate limit · never PACER · missing entries/attorneys → error queue, no DB write',
+    cl_then_pacer: 'Cascade · CL first · miss or CL limit may fall to PACER'
+  };
+  var DEFAULTS = { pacer_only: 'hard_stop', cl_only: 'wait', cl_then_pacer: 'fallback_to_pacer' };
+
+  function selectedMode(){
+    var el = document.querySelector('input.api-mode:checked');
+    return el ? el.value : 'cl_then_pacer';
+  }
+
+  function syncLimitOptions(){
+    var mode = selectedMode();
+    var allowed = LIMIT_BY_MODE[mode] || ['hard_stop'];
+    var firstVisible = null;
+    document.querySelectorAll('.limit-opt').forEach(function(lab){
+      var modes = (lab.getAttribute('data-modes') || '').split(/\s+/);
+      var ok = modes.indexOf(mode) >= 0;
+      lab.style.display = ok ? 'flex' : 'none';
+      var inp = lab.querySelector('input');
+      if (ok && allowed.indexOf(inp.value) >= 0) {
+        if (!firstVisible) firstVisible = inp;
+      } else {
+        inp.checked = false;
+      }
+    });
+    var checked = document.querySelector('input[name=limit_behaviour]:checked');
+    if (!checked || allowed.indexOf(checked.value) < 0) {
+      var want = DEFAULTS[mode] || allowed[0];
+      var pick = document.querySelector('input[name=limit_behaviour][value="'+want+'"]');
+      if (pick && pick.closest('.limit-opt').style.display !== 'none') pick.checked = true;
+      else if (firstVisible) firstVisible.checked = true;
+    }
+    var cap = document.getElementById('api-caption');
+    if (cap) cap.textContent = CAPTIONS[mode] || '';
+  }
+
+  function recomputeFinal(){
+    var n = 0;
+    var bits = [];
+    document.querySelectorAll('.bulk-row').forEach(function(tr){
+      if (tr.getAttribute('data-ok') !== '1') return;
+      var inc = tr.querySelector('.bulk-include');
+      if (!inc || !inc.checked) return;
+      var inv = tr.getAttribute('data-inv') === '1';
+      var rerun = tr.querySelector('.bulk-rerun');
+      if (inv && (!rerun || !rerun.checked)) return;
+      n++;
+      var cells = tr.querySelectorAll('td.mono');
+      if (cells.length >= 2) bits.push(cells[0].textContent.trim() + ' · ' + cells[1].textContent.trim());
+    });
+    var a = document.getElementById('final-count');
+    var b = document.getElementById('final-count-pill');
+    if (a) a.textContent = n;
+    if (b) b.textContent = n;
+    var startBtn = document.querySelector('button[formaction*="bulk/start"]');
+    if (startBtn) startBtn.disabled = n === 0;
+    var prev = document.getElementById('final-list-preview');
+    if (prev) {
+      prev.textContent = bits.length
+        ? bits.join(' · ')
+        : 'None selected (include new cases, or check Rerun for inventory cases)';
+      if (!bits.length) prev.style.color = 'var(--ink-faint)';
+      else prev.style.color = '';
+    }
+  }
+
+  document.querySelectorAll('.api-mode').forEach(function(el){
+    el.addEventListener('change', syncLimitOptions);
+  });
+  document.querySelectorAll('.bulk-include, .bulk-rerun').forEach(function(el){
+    el.addEventListener('change', recomputeFinal);
+  });
+  var fetchEn = document.getElementById('fetch-enabled');
+  var fetchOpts = document.getElementById('fetch-opts');
+  if (fetchEn && fetchOpts) {
+    fetchEn.addEventListener('change', function(){
+      fetchOpts.style.opacity = fetchEn.checked ? '1' : '.45';
+      fetchOpts.style.pointerEvents = fetchEn.checked ? '' : 'none';
+    });
+  }
+  syncLimitOptions();
+  recomputeFinal();
+})();
+</script>
+{% endblock %}

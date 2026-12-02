@@ -1,0 +1,25 @@
+{% extends "collector/base.html" %}
+{% block body %}
+<div style="min-height:60vh;display:grid;place-items:center">
+  <div style="width:min(480px,100%)">
+    <div class="panel" style="padding:26px">
+      <div class="eyebrow">CourtListener (optional)</div>
+      <h2 class="title" style="margin-bottom:10px">Add a RECAP token?</h2>
+      <div class="sub" style="margin-bottom:18px">
+        CourtListener is tried <b>first</b> on every document-finding run — free when filings
+        are already in the RECAP archive. You can add a token now or continue without it
+        (CM/ECF paid fallback only).
+      </div>
+      <form method="post" class="grid">
+        {% csrf_token %}
+        <label class="f"><span>CourtListener API token</span>
+          <input name="courtlistener_token" class="mono" placeholder="Token abc123..."></label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn" type="submit" name="action" value="add_token">Add token &amp; continue</button>
+          <button class="btn quiet" type="submit" name="action" value="skip">Continue without CourtListener</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

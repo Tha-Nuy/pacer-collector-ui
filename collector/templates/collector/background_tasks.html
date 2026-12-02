@@ -1,0 +1,119 @@
+{% extends "collector/base.html" %}
+{% block body %}
+<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px">
+  <div>
+    <div class="eyebrow">Background work</div>
+    <h1>Tasks</h1>
+    <div class="sub">See what is running now, what is waiting, and the latest completed jobs.</div>
+  </div>
+  {% if has_active_tasks %}
+  <span class="pill cmecf">Auto-refreshing</span>
+  {% endif %}
+</div>
+
+{% if reaped_count %}
+<div class="note" style="margin-bottom:16px">
+  Cleared {{ reaped_count }} stuck task{{ reaped_count|pluralize }} left over from a server restart.
+  Their workers were no longer running.
+</div>
+{% endif %}
+
+<section class="panel" style="margin-bottom:18px">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <b style="font:700 14px var(--sans)">Running</b>
+    <span class="mono sub">{{ running_tasks|length }}</span>
+  </div>
+  {% for task in running_tasks %}
+  <div style="border-top:1px solid var(--line);padding:13px 0">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
+      <div>
+        {% if task.job.cancel_requested %}
+        <span class="pill paid">Canceling</span>
+        {% else %}
+        <span class="pill open">Running</span>
+        {% endif %}
+        <b style="font:650 13px var(--sans);margin-left:7px">{{ task.mode_label }}</b>
+        <div class="mono" style="font-size:11.5px;margin-top:7px">{{ task.job.source_name|default:task.job.id }}</div>
+        <div class="sub" style="font-size:11.5px">{{ task.current|default:task.job.message }}</div>
+      </div>
+      <div style="text-align:right">
+        <span class="mono sub">{{ task.job.done_count }} / {{ task.job.total_count }}</span>
+        {% if task.job.cancel_requested %}
+        <div class="sub" style="font-size:11px;margin-top:7px">Stopping after current step…</div>
+        <form method="post" action="{% url 'background_task_cancel' task.job.id %}" style="margin-top:6px"
+              onsubmit="return confirm('Force stop now? Use this if the worker is gone or wedged. Saved work is kept.');">
+          {% csrf_token %}
+          <input type="hidden" name="force" value="1">
+          <button type="submit" class="btn quiet small" style="color:var(--red)">Force stop</button>
+        </form>
+        {% else %}
+        <form method="post" action="{% url 'background_task_cancel' task.job.id %}" style="margin-top:7px"
+              onsubmit="return confirm('Cancel this task? Work already downloaded and saved is kept.');">
+          {% csrf_token %}
+          <button type="submit" class="btn quiet small" style="color:var(--red)">Cancel</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    <div style="height:7px;background:#E7E4DB;border-radius:99px;overflow:hidden;margin-top:10px">
+      <div style="height:100%;width:{{ task.pct }}%;background:var(--blue)"></div>
+    </div>
+    {% if task.log_tail %}
+    <div class="mono sub" style="font-size:10.5px;margin-top:8px">{{ task.log_tail|last }}</div>
+    {% endif %}
+  </div>
+  {% empty %}
+  <div class="sub" style="padding-top:4px">No task is running.</div>
+  {% endfor %}
+</section>
+
+<section class="panel" style="margin-bottom:18px">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <b style="font:700 14px var(--sans)">Queue</b>
+    <span class="mono sub">{{ queued_tasks|length }}</span>
+  </div>
+  {% for task in queued_tasks %}
+  <div style="display:grid;grid-template-columns:110px 1fr auto;gap:12px;align-items:center;border-top:1px solid var(--line);padding:12px 0">
+    <span class="pill paid" style="justify-self:start">Queued</span>
+    <div>
+      <b style="font:650 13px var(--sans)">{{ task.mode_label }}</b>
+      <div class="mono sub" style="font-size:11px">{{ task.job.source_name|default:task.job.id }}</div>
+    </div>
+    <div style="text-align:right">
+      <span class="mono sub" style="font-size:11px">{{ task.job.created_at|date:"M j, H:i:s" }}</span>
+      <form method="post" action="{% url 'background_task_cancel' task.job.id %}" style="margin-top:6px"
+            onsubmit="return confirm('Remove this task from the queue?');">
+        {% csrf_token %}
+        <button type="submit" class="btn quiet small" style="color:var(--red)">Cancel</button>
+      </form>
+    </div>
+  </div>
+  {% empty %}
+  <div class="sub" style="padding-top:4px">Nothing is waiting in the queue.</div>
+  {% endfor %}
+</section>
+
+<section class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <b style="font:700 14px var(--sans)">Recent</b>
+    <span class="mono sub">latest 20</span>
+  </div>
+  {% for task in recent_tasks %}
+  <a href="{{ task.results_url }}" style="display:grid;grid-template-columns:110px 1fr 120px 140px;gap:12px;align-items:center;border-top:1px solid var(--line);padding:12px 0">
+    <span class="pill {% if task.job.status == 'failed' %}unavail{% else %}cl{% endif %}" style="justify-self:start">{{ task.job.status }}</span>
+    <div>
+      <b style="font:650 13px var(--sans)">{{ task.mode_label }}</b>
+      <div class="mono sub" style="font-size:11px">{{ task.job.source_name|default:task.job.id }}</div>
+    </div>
+    <span class="mono sub">{{ task.job.done_count }} / {{ task.job.total_count }}</span>
+    <span class="mono sub" style="font-size:11px;text-align:right">{{ task.job.finished_at|date:"M j, H:i:s" }}</span>
+  </a>
+  {% empty %}
+  <div class="sub" style="padding-top:4px">No completed tasks yet.</div>
+  {% endfor %}
+</section>
+
+{% if has_active_tasks %}
+<script>window.setTimeout(function(){ window.location.reload(); }, 1500);</script>
+{% endif %}
+{% endblock %}

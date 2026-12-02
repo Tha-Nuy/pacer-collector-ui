@@ -1,0 +1,23 @@
+{
+  "assigned_to_str": "Michael A. Shipp",
+  "referred_to_str": "Rukhsanah L. Singh",
+  "date_filed": "2016-10-04",
+  "date_last_filing": "2026-08-11",
+  "court_id": "njd",
+  "docket_number": "3:16-md-02738",
+  "case_name": "JOHNSON & JOHNSON TALCUM POWDER PRODUCTS MARKETING, SALES PRACTICES AND PRODUCTS LIABILITY LITIGATION",
+  "case_name_raw": "JOHNSON & JOHNSON TALCUM POWDER PRODUCTS MARKETING, SALES PRACTICES AND PRODUCTS LIABILITY LITIGATION",
+  "federal_dn_office_code": "3",
+  "federal_dn_case_type": "md",
+  "federal_dn_judge_initials_assigned": "MAS",
+  "federal_dn_judge_initials_referred": "RLS",
+  "federal_defendant_number": null,
+  "input": {
+    "court_id": "njd",
+    "docket_str": "3:16-md-02738",
+    "pacer_case_id": "338636",
+    "resolved_title": "3:16-md-02738-MAS-RLS JOHNSON & JOHNSON TALCUM POWDER PRODUCTS MARKETING, SALES PRACTICES AND PRODUCTS LIABILITY LITIGATION"
+  },
+  "passthrough": {},
+  "pacer_receipt": null
+}

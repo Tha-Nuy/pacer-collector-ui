@@ -1,0 +1,208 @@
+<form method="post" action="{{ files_form_action }}" id="case-files-form" style="margin-top:20px">
+  {% csrf_token %}
+  {% if files_court %}<input type="hidden" name="court" value="{{ files_court }}">{% endif %}
+  {% if files_docket %}<input type="hidden" name="docket" value="{{ files_docket }}">{% endif %}
+  <input type="hidden" name="source" value="{{ files_source }}">
+  <input type="hidden" name="action" value="" id="files-form-action">
+
+  <div class="panel" style="padding:0;overflow:hidden">
+    <div style="padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <span style="font:600 12px var(--sans)">
+        {{ files_panel_title|default:"Files" }} ({{ files_grouped|length }}{% if files|length != files_grouped|length %} · {{ files|length }} downloadable{% endif %})
+      </span>
+      <span class="mono" style="font-size:11px;color:var(--ink-faint)">
+        Available est. total: $<span id="files-est-total">{{ files_total_est|floatformat:2 }}</span>
+      </span>
+    </div>
+    {% if files_show_prefetch and files_prefetch_url %}
+    <div style="padding:8px 16px;border-bottom:1px solid var(--line);background:#FAFAF8">
+      <button type="submit" formaction="{{ files_prefetch_url }}" class="btn quiet small" formmethod="post">
+        Refresh cost estimates
+      </button>
+      <span class="mono sub" style="font-size:10.5px;margin-left:8px">Queries PACER confirm page — no PDF download</span>
+    </div>
+    {% endif %}
+    <input type="search" class="history-filter mono" data-filter-target="#case-files-list"
+           placeholder="Filter files…" style="width:calc(100% - 32px);margin:10px 16px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;font-size:12px">
+
+    <div id="case-files-list">
+      {% for group in files_grouped %}
+      {% with f=group.main %}
+      <div class="file-row"
+           style="display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);align-items:flex-start">
+        <div style="padding-top:2px">
+          {% if f.available %}
+            <input type="checkbox" name="entries" value="{{ f.pick_key|default:f.no }}" class="file-pick"
+                   data-est-cost="{{ f.est_cost }}" data-exact="{% if f.est_exact %}1{% else %}0{% endif %}">
+          {% else %}
+            <input type="checkbox" disabled>
+          {% endif %}
+        </div>
+        <details class="docket-row" style="flex:1;border:none">
+          <summary style="padding:0">
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap">
+                <span class="mono" style="font-weight:600">#{{ f.no|default:"—" }}</span>
+                {% if group.attachments %}
+                <span class="pill muted" style="font-size:10px">{{ group.attachments|length }} att{{ group.attachments|length|pluralize }}</span>
+                {% endif %}
+                {% if f.doc_type %}<span class="pill muted">{{ f.doc_type }}</span>{% endif %}
+                {% if f.source == "courtlistener" and f.available %}<span class="pill cl">free</span>
+                {% elif f.available %}<span class="pill paid">paid</span>
+                {% else %}<span class="pill unavail">n/a</span>{% endif %}
+                {% if f.available %}
+                  <span class="mono file-est" style="font-size:11px;color:var(--amber)">
+                    {% if f.est_placeholder %}~{% endif %}${{ f.est_cost|floatformat:2 }}
+                  </span>
+                {% endif %}
+                {% if f.date %}<span class="mono" style="font-size:11px;color:var(--ink-faint);margin-left:auto">{{ f.date }}</span>{% endif %}
+              </div>
+              <div class="docket-short">{{ f.short_description|default:f.doc_type|default:"—" }}</div>
+            </div>
+          </summary>
+          {% if f.text %}
+          <div class="docket-full" style="padding-left:0;padding-right:0">
+            {% if f.text != f.short_description %}<span class="mono" style="font-size:10px;color:var(--ink-faint);letter-spacing:.06em;text-transform:uppercase">Full description</span><br>{% endif %}
+            {{ f.text }}
+          </div>
+          {% endif %}
+          {% if not f.available and f.reason %}
+            <div class="mono" style="font-size:11px;color:var(--ink-faint);margin-top:6px">{{ f.reason }}</div>
+          {% endif %}
+
+          {% if group.attachments %}
+          <div class="attachment-list" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
+            <span class="mono" style="font-size:10px;color:var(--ink-faint);letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:8px">Attachments</span>
+            {% for att in group.attachments %}
+            <div class="attachment-row" style="display:flex;gap:10px;padding:8px 0;align-items:flex-start;border-top:1px solid var(--line)">
+              <div style="padding-top:2px">
+                {% if att.available %}
+                  <input type="checkbox" name="entries" value="{{ att.pick_key|default:att.no }}" class="file-pick"
+                         data-est-cost="{{ att.est_cost }}" data-exact="{% if att.est_exact %}1{% else %}0{% endif %}">
+                {% else %}
+                  <input type="checkbox" disabled>
+                {% endif %}
+              </div>
+              <div style="flex:1;min-width:0">
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px">
+                  <span class="mono" style="font-weight:600;font-size:11.5px">att {{ att.attachment_number|default:"—" }}</span>
+                  {% if att.source == "courtlistener" and att.available %}<span class="pill cl">free</span>
+                  {% elif att.available %}<span class="pill paid">paid</span>
+                  {% else %}<span class="pill unavail">n/a</span>{% endif %}
+                  {% if att.available %}
+                    <span class="mono" style="font-size:11px;color:var(--amber)">
+                      {% if att.est_placeholder %}~{% endif %}${{ att.est_cost|floatformat:2 }}
+                    </span>
+                  {% endif %}
+                </div>
+                <div style="font-size:12px;line-height:1.45">{{ att.short_description|default:att.text|default:"—" }}</div>
+                {% if not att.available and att.reason %}
+                  <div class="mono" style="font-size:11px;color:var(--ink-faint);margin-top:4px">{{ att.reason }}</div>
+                {% endif %}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </details>
+      </div>
+      {% endwith %}
+      {% empty %}
+      <div class="sub file-list-empty" style="padding:16px">No documents listed.</div>
+      {% endfor %}
+      <div class="sub file-filter-empty" style="display:none;padding:16px">No files match your filter.</div>
+    </div>
+  </div>
+
+  <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <button class="btn" type="submit">Download selected</button>
+    <button class="btn quiet" type="button" id="download-all-btn">Download all available</button>
+  </div>
+</form>
+
+<div id="download-all-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);place-items:center;z-index:100;padding:20px">
+  <div class="panel" style="width:min(420px,100%);padding:24px">
+    <div class="eyebrow">Confirm download all</div>
+    <p class="sub" style="margin:12px 0;line-height:1.55" id="download-all-msg"></p>
+    <div style="display:flex;gap:10px;margin-top:18px">
+      <button class="btn" type="button" id="download-all-confirm">Download all</button>
+      <button class="btn quiet" type="button" id="download-all-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  document.querySelectorAll('.history-filter').forEach(function(input){
+    input.addEventListener('input', function(){
+      var q = (input.value || '').trim().toLowerCase();
+      var box = document.querySelector(input.dataset.filterTarget);
+      if (!box) return;
+      if (box.id === 'case-files-list') {
+        var visible = 0;
+        box.querySelectorAll('.file-row').forEach(function(row){
+          var hay = (row.textContent || '').toLowerCase();
+          var show = !q || hay.indexOf(q) >= 0;
+          row.style.display = show ? 'flex' : 'none';
+          if (show) visible += 1;
+        });
+        var emptyMsg = box.querySelector('.file-filter-empty');
+        if (emptyMsg) {
+          emptyMsg.style.display = (q && visible === 0) ? 'block' : 'none';
+        }
+        return;
+      }
+      box.querySelectorAll('.history-row').forEach(function(row){
+        var hay = (row.dataset.search || row.textContent || '').toLowerCase();
+        row.style.display = !q || hay.indexOf(q) >= 0 ? '' : 'none';
+      });
+    });
+  });
+
+  var form = document.getElementById('case-files-form');
+  var modal = document.getElementById('download-all-modal');
+  if (!form || !modal) return;
+
+  function availablePicks(){
+    return Array.from(form.querySelectorAll('.file-pick')).filter(function(cb){
+      var row = cb.closest('.file-row');
+      return row && row.style.display !== 'none';
+    });
+  }
+
+  function sumEst(cbs){
+    var total = 0, placeholders = 0;
+    cbs.forEach(function(cb){
+      total += parseFloat(cb.dataset.estCost || '0') || 0;
+      if (cb.dataset.exact !== '1') placeholders += 1;
+    });
+    return { total: total, placeholders: placeholders };
+  }
+
+  var dlAllBtn = document.getElementById('download-all-btn');
+  if (dlAllBtn) dlAllBtn.addEventListener('click', function(){
+    var cbs = availablePicks();
+    if (!cbs.length) return;
+    var s = sumEst(cbs);
+    var msg = 'Download ' + cbs.length + ' available file(s)? Estimated total: $' + s.total.toFixed(2) + '.';
+    if (s.placeholders > 0) {
+      msg += ' (' + s.placeholders + ' use ~ placeholder — click Refresh cost estimates for exact PACER quotes.)';
+    }
+    msg += ' Actual charges recorded per file in Download receipt.';
+    document.getElementById('download-all-msg').textContent = msg;
+    modal.style.display = 'grid';
+  });
+
+  document.getElementById('download-all-cancel').addEventListener('click', function(){
+    modal.style.display = 'none';
+  });
+
+  document.getElementById('download-all-confirm').addEventListener('click', function(){
+    var cbs = availablePicks();
+    cbs.forEach(function(cb){ cb.checked = true; });
+    document.getElementById('files-form-action').value = 'download_all';
+    modal.style.display = 'none';
+    form.submit();
+  });
+})();
+</script>

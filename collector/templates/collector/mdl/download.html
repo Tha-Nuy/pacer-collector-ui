@@ -1,0 +1,57 @@
+{% extends "collector/base.html" %}
+{% block body %}
+<div class="eyebrow">{{ matter.name }} › document request</div>
+<h2 class="title" style="font-size:24px">Download documents</h2>
+<p class="sub">This request stays on the MDL. It does not open collector Inventory and it does not submit a cluster job. Paid CM/ECF and PDF buys run only if you confirm them.</p>
+<form method="post" action="{% url 'mdl_download_start' matter.key %}" class="panel" style="padding:16px;margin-top:12px">
+  {% csrf_token %}
+  <input type="hidden" name="cases" value="{{ case_ids }}">
+  <table class="table" style="width:100%;margin-bottom:14px">
+    <thead><tr><th>Court</th><th>Docket</th><th>Title</th><th>In MDL store</th></tr></thead>
+    <tbody>
+    {% for member in members %}
+      <tr>
+        <td>{{ member.court_id }}</td>
+        <td>{{ member.docket }}</td>
+        <td>{{ member.title }}</td>
+        <td>{% if member.has_docs %}yes{% else %}no{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4">No member cases were selected.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <label>Route
+    <select name="api_mode">
+      <option value="cl_then_pacer" selected>CourtListener, then PACER</option>
+      <option value="cl_only">CourtListener only</option>
+      <option value="pacer_only">PACER only</option>
+    </select>
+  </label>
+  <fieldset style="margin-top:12px">
+    <legend>Document types</legend>
+    {% for preset in presets %}
+      <label style="display:inline-block;margin-right:12px">
+        <input type="checkbox" name="doc_types" value="{{ preset }}" {% if preset == "COMPLAINT" or preset == "AMENDED COMPLAINT" or preset in draft.doc_types %}checked{% endif %}>
+        {{ preset }}
+      </label>
+    {% endfor %}
+  </fieldset>
+  <label style="display:block;margin-top:12px">Extra description patterns
+    <textarea name="regexes" rows="3" style="width:100%">{{ draft.regexes }}</textarea>
+  </label>
+  <label style="display:block;margin-top:12px">
+    <input type="checkbox" name="force" value="1">
+    Force a new pull even when a copy is already in the MDL store
+  </label>
+  <label style="display:block;margin-top:8px">
+    <input type="checkbox" name="allow_paid" value="1">
+    I confirm this may bill PACER for a docket report or a PDF
+  </label>
+  <div style="display:flex;gap:8px;margin-top:16px">
+    <button class="btn" type="submit">Start batch</button>
+    <button class="btn" type="submit" formaction="{% url 'mdl_download_save' matter.key %}">Save draft</button>
+    <button class="btn" type="submit" formaction="{% url 'mdl_download_clear' matter.key %}">Clear draft</button>
+  </div>
+</form>
+{% endblock %}

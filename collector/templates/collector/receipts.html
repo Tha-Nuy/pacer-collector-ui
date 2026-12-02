@@ -1,0 +1,28 @@
+{% extends "collector/base.html" %}
+{% block body %}
+<div class="eyebrow">Billing</div>
+<h2 class="title">Receipts</h2>
+<div class="sub" style="margin:8px 0 20px">
+  Grand total: <b class="mono">${{ grand_total|floatformat:2 }}</b>
+  · waiver progress to $30
+  <div class="track" style="margin-top:8px;width:100%;max-width:320px">
+    <div class="fill {% if billing_over %}over{% endif %}" style="width:{{ billing_pct }}%"></div>
+  </div>
+</div>
+{% for case_key, group in grouped.items %}
+  <div class="panel" style="margin-bottom:16px">
+    <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+      <span class="mono" style="font-weight:600">{{ case_key }}</span>
+      <span class="mono" style="color:var(--amber)">${{ group.subtotal|floatformat:2 }}</span>
+    </div>
+    {% for r in group.items %}
+      <div style="display:flex;justify-content:space-between;font:12px var(--mono);padding:4px 0;border-top:1px solid var(--line);color:var(--ink-soft)">
+        <span>{{ r.timestamp|date:"m/d H:i" }} · {{ r.label }}</span>
+        <span>${{ r.amount|floatformat:2 }}</span>
+      </div>
+    {% endfor %}
+  </div>
+{% empty %}
+  <div class="sub">No charges yet.</div>
+{% endfor %}
+{% endblock %}

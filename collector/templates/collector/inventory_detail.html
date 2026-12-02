@@ -1,0 +1,176 @@
+{% extends "collector/base.html" %}
+{% block body %}
+<a href="{% url 'inventory' %}" class="sub" style="color:var(--blue);display:inline-block;margin-bottom:16px">‹ Back to Inventory</a>
+
+{% if download_error %}
+<div class="err" style="margin-bottom:12px">⚠ {{ download_error }}</div>
+{% endif %}
+{% if job_error %}
+<div class="err" style="margin-bottom:12px">⚠ {{ job_error }}</div>
+{% endif %}
+{% if download_saved %}
+<div class="note" style="margin-bottom:12px">Saved: <span class="mono">{{ download_saved }}</span></div>
+{% endif %}
+{% if est_job_started %}
+<div class="note" style="margin-bottom:12px">
+  Cost-estimate refresh started in the background. Progress is in the corner — click when done to reload estimates.
+</div>
+{% endif %}
+{% if associated_job_started %}
+<div class="note" style="margin-bottom:12px">
+  Associated Cases fetch started in the background. Progress is shown in the corner.
+</div>
+{% endif %}
+
+<div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+  <a href="{% url 'case_run' %}?court={{ case_obj.court_id|urlencode }}&docket={{ case_obj.docket|urlencode }}&cached=1" class="btn quiet small">View cached run</a>
+  <a href="{% url 'case_run' %}?court={{ case_obj.court_id|urlencode }}&docket={{ case_obj.docket|urlencode }}&confirm_rerun=1" class="btn quiet small">Re-run</a>
+  <a href="{% url 'case_run' %}?court={{ case_obj.court_id|urlencode }}&docket={{ case_obj.docket|urlencode }}&confirm_rerun=1&force_cmecf=1" class="btn quiet small" title="Skip CourtListener / RECAP and pull DocketReport from CM/ECF (may bill)">Force CM/ECF Re-run</a>
+  <form method="post" action="{% url 'case_associated_start' %}" style="display:inline;margin:0"
+        onsubmit="return confirm('Fetch the live CM/ECF Associated Cases page? PACER may charge for large lists.');">
+    {% csrf_token %}
+    <input type="hidden" name="case_key" value="{{ case_obj.case_key }}">
+    <input type="hidden" name="confirm_billable" value="1">
+    <button type="submit" class="btn quiet small">Fetch Associated Cases</button>
+  </form>
+  <a href="{% url 'inventory_case_export_sql' case_obj.case_key %}" class="btn quiet small">Export SQL</a>
+  <a href="{% url 'inventory_case_export_graph' case_obj.case_key %}" class="btn quiet small">Export Graph</a>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start">
+
+  <!-- SQL SIDE -->
+  <section style="border:1px solid var(--sql-line);border-radius:8px;overflow:hidden">
+    <div style="background:var(--sql);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:9px">
+      <span class="dot" style="background:#fff"></span>
+      <b style="font:700 13px var(--sans)">SQL store · case detail</b>
+    </div>
+    <div style="padding:16px;background:var(--panel)">
+      <div class="eyebrow">Case ID</div>
+      <div class="mono" style="font-size:14px;color:var(--blue);margin-bottom:14px">{{ case.case_id }}</div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:5px;overflow:hidden;margin-bottom:16px">
+        <div style="background:var(--panel);padding:9px 11px"><div class="eyebrow" style="margin:0">Title</div><div style="font:12.5px var(--sans);margin-top:3px">{{ case.title }}</div></div>
+        <div style="background:var(--panel);padding:9px 11px"><div class="eyebrow" style="margin:0">Court</div><div class="mono" style="font-size:12.5px;margin-top:3px">{{ case.court_id }} · {{ case.court_label }}</div></div>
+        <div style="background:var(--panel);padding:9px 11px"><div class="eyebrow" style="margin:0">Docket</div><div class="mono" style="font-size:12.5px;margin-top:3px">{{ case.docket }}</div></div>
+        <div style="background:var(--panel);padding:9px 11px"><div class="eyebrow" style="margin:0">Nature of suit</div><div class="mono" style="font-size:12.5px;margin-top:3px">{{ case.nature_of_suit|default:"—" }}</div></div>
+        <div style="background:var(--panel);padding:9px 11px"><div class="eyebrow" style="margin:0">Status</div><div style="margin-top:3px"><span class="pill {{ case.status }}">{{ case.status|default:"—" }}</span></div></div>
+        <div style="background:var(--panel);padding:9px 11px"><div class="eyebrow" style="margin:0">Source</div><div class="mono" style="font-size:12.5px;margin-top:3px">{{ case.last_source|default:source }}</div></div>
+        <div style="background:var(--panel);padding:9px 11px"><div class="eyebrow" style="margin:0">Filed</div><div class="mono" style="font-size:12.5px;margin-top:3px">{{ case.filed|default:"—" }}</div></div>
+        <div style="background:var(--panel);padding:9px 11px"><div class="eyebrow" style="margin:0">Terminated</div><div class="mono" style="font-size:12.5px;margin-top:3px">{{ case.terminated|default:"—" }}</div></div>
+      </div>
+
+      <div class="eyebrow">Docket tables</div>
+      <div style="border:1px solid var(--line);border-radius:5px;overflow:hidden;max-height:280px;overflow-y:auto">
+        <div style="display:grid;grid-template-columns:40px 90px 1fr;background:var(--sql-soft);padding:7px 10px;font:600 10px var(--sans);color:var(--sql);letter-spacing:.04em">
+          <span>#</span><span>DATE</span><span>ENTRY</span>
+        </div>
+        {% for e in case.docket_entries %}
+        <div style="display:grid;grid-template-columns:40px 90px 1fr;padding:8px 10px;border-top:1px solid var(--line);font:11.5px var(--mono)">
+          <span style="font-weight:700">{{ e.no }}</span>
+          <span style="color:var(--ink-faint)">{{ e.date }}</span>
+          <span style="font-family:var(--sans);color:var(--ink-soft)">{{ e.text }}</span>
+        </div>
+        {% empty %}
+        <div class="sub" style="padding:10px">No entries cached — re-run the case to populate Entries Layer.</div>
+        {% endfor %}
+      </div>
+
+      <div style="margin-top:14px;display:flex;gap:22px">
+        <div><div class="eyebrow">Docs downloaded</div><div class="mono" style="font-size:15px">{{ case.docs_downloaded }}</div></div>
+        <div><div class="eyebrow">Case links</div><div class="mono" style="font-size:15px">{{ case.associated_count }}</div></div>
+        <div><div class="eyebrow">First opened</div><div class="mono" style="font-size:12px">{{ case.first_opened }}</div></div>
+        <div><div class="eyebrow">Last opened</div><div class="mono" style="font-size:12px">{{ case.last_opened }}</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GRAPH SIDE -->
+  <section style="border:1px solid var(--graph-line);border-radius:8px;overflow:hidden">
+    <div style="background:var(--graph);color:#3a2c05;padding:10px 16px;display:flex;align-items:center;gap:9px">
+      <span class="dot" style="background:#3a2c05"></span>
+      <b style="font:700 13px var(--sans)">Graph store · this case's network</b>
+    </div>
+    <div style="padding:16px;background:var(--graph-soft)">
+      <div class="sub" style="font-size:12px;margin-bottom:14px">
+        The <b>Case Node</b> for <span class="mono">{{ case.case_id }}</span> links here.
+        Lawyers attach via <b>Case Role</b> (from parties / counsel).
+      </div>
+      {% for p in network %}
+      <div style="background:var(--panel);border:1px solid var(--graph-line);border-radius:6px;padding:12px;margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px;flex-wrap:wrap">
+          <span class="dot" style="background:{% if p.side == 'plaintiff' %}#38bdf8{% elif p.side == 'defendant' %}#fb923c{% else %}var(--lawyer){% endif %}"></span>
+          <b style="font:700 13px var(--sans)">{{ p.lawyer.name }}</b>
+          {% if p.side == "plaintiff" %}
+          <span class="pill" style="color:#0369a1;background:#e0f2fe;border-color:#7dd3fc">Plaintiff</span>
+          {% elif p.side == "defendant" %}
+          <span class="pill" style="color:#c2410c;background:#ffedd5;border-color:#fdba74">Defendant</span>
+          {% else %}
+          <span class="pill" style="color:var(--lawyer);background:#E7F0F7;border-color:#C4DBEC">Counsel</span>
+          {% endif %}
+          <span class="mono sub" style="font-size:10.5px">{{ p.role }}</span>
+        </div>
+        {% if p.firm %}
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px">
+          <span class="dot" style="background:var(--firm)"></span>
+          <b style="font:700 12.5px var(--sans)">{{ p.firm.name }}</b>
+        </div>
+        {% elif p.lawyer.affiliation %}
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px">
+          <span class="dot" style="background:var(--firm)"></span>
+          <b style="font:700 12.5px var(--sans)">{{ p.lawyer.affiliation }}</b>
+        </div>
+        {% endif %}
+        <div style="font:11.5px var(--sans);color:var(--ink-soft);margin-bottom:8px">
+          <span style="color:var(--ink-faint)">contact</span><br>
+          <span class="mono" style="white-space:pre-wrap">{{ p.lawyer.contact|default:"—" }}</span>
+        </div>
+      </div>
+      {% empty %}
+      <div class="sub">No lawyers linked to this case node yet. Re-run Entries Layer to load parties.</div>
+      {% endfor %}
+      {% if network_case_links %}
+      <div class="eyebrow" style="margin:16px 0 6px">Case-to-case edges</div>
+      {% for link in network_case_links %}
+      <div style="background:var(--panel);border:1px solid var(--graph-line);border-radius:6px;padding:10px 12px;margin-bottom:8px">
+        <div class="mono" style="font-size:11px;color:var(--blue)">
+          {{ link.source }} {% if link.directed %}→{% else %}↔{% endif %} {{ link.target }}
+        </div>
+        <div class="sub" style="font-size:11px;margin-top:4px">
+          {{ link.kind }} · {{ link.relation }}
+          {% if link.start_date %} · {{ link.start_date }}{% endif %}
+          {% if link.end_date %} → {{ link.end_date }}{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+{% include "collector/includes/associated_cases_panel.html" %}
+
+{% if storage.download_dir %}
+<div class="sub mono" style="margin:16px 0;font-size:11.5px;color:var(--ink-faint);line-height:1.6">
+  Downloads: {{ storage.download_dir }}/
+  {% if storage.downloaded_files %}· {{ storage.downloaded_files|join:", " }}{% endif %}
+</div>
+{% endif %}
+
+<!-- SQL-store panels: history / receipt / entries / parties / files -->
+<section style="margin-top:22px;border:1px solid var(--sql-line);border-radius:8px;overflow:hidden">
+  <div style="background:var(--sql-soft);color:var(--sql);padding:10px 16px;display:flex;align-items:center;gap:9px;border-bottom:1px solid var(--sql-line)">
+    <span class="dot" style="background:var(--sql)"></span>
+    <b style="font:700 13px var(--sans)">SQL store · cached files &amp; history</b>
+  </div>
+  <div style="padding:8px 16px 20px;background:var(--panel)">
+    {% include "collector/includes/download_receipt_panel.html" %}
+    {% include "collector/includes/case_history_panel.html" %}
+    {% include "collector/includes/entries_panel.html" %}
+    {% include "collector/includes/parties_panel.html" %}
+    {% if files %}
+      {% include "collector/includes/case_files_panel.html" %}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,57 @@
+<details class="panel" style="margin:16px 0;padding:0;overflow:hidden">
+  <summary style="padding:12px 16px;cursor:pointer;font:600 13px var(--sans);list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <span>
+      Parties &amp; counsel
+      <span class="mono sub" style="font-weight:400;font-size:11px;margin-left:8px">
+        {{ party_count }} part{{ party_count|pluralize:"y,ies" }} · {{ attorney_count }} attorney{{ attorney_count|pluralize }}
+      </span>
+    </span>
+    {% if parties_export_href %}
+    <a href="{{ parties_export_href }}"
+       class="btn quiet small" style="font-size:11px" onclick="event.stopPropagation()">Export CSV</a>
+    {% endif %}
+  </summary>
+  <div style="padding:0 16px 16px">
+    {% if parties_stale %}
+    <div class="note" style="margin:10px 0;font-size:12px">
+      Re-run CM/ECF lookup to refresh counsel &amp; exhibits.
+    </div>
+    {% endif %}
+    <input type="search" class="history-filter mono" data-filter-target="#parties-list"
+           placeholder="Filter parties…" style="width:100%;margin:10px 0;padding:8px 10px;border:1px solid var(--line);border-radius:4px;font-size:12px">
+    <div id="parties-list">
+      {% for p in parties %}
+      <div class="history-row" data-search="{{ p.type }} {{ p.name }} {{ p.extra_info }}"
+           style="padding:10px 0;border-top:1px solid var(--line);font-size:12px">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
+          <span class="pill muted" style="font-size:10px">{{ p.type|default:"Party" }}</span>
+          <span style="font:600 13px var(--sans)">{{ p.name }}</span>
+          {% if p.date_terminated %}
+          <span class="mono sub" style="font-size:10.5px">terminated {{ p.date_terminated }}</span>
+          {% endif %}
+        </div>
+        {% if p.extra_info %}
+        <div class="mono sub" style="font-size:11px;margin-bottom:6px">{{ p.extra_info }}</div>
+        {% endif %}
+        {% for atty in p.attorneys %}
+        <div style="margin:6px 0 6px 12px;padding-left:10px;border-left:2px solid var(--line)">
+          <div style="font:500 12px var(--sans)">{{ atty.name }}</div>
+          {% if atty.roles %}
+          <div class="mono sub" style="font-size:10.5px;margin-top:2px">{{ atty.roles|join:" · " }}</div>
+          {% endif %}
+          {% if atty.contact %}
+          <pre class="mono" style="font-size:10.5px;margin:4px 0 0;white-space:pre-wrap;color:var(--ink-faint)">{{ atty.contact }}</pre>
+          {% endif %}
+        </div>
+        {% empty %}
+        <div class="mono sub" style="font-size:11px;margin-left:12px">No counsel listed</div>
+        {% endfor %}
+      </div>
+      {% empty %}
+      <div class="sub" style="padding:12px 0">
+        {% if parties_stale %}No counsel cached yet.{% else %}No parties on file.{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</details>

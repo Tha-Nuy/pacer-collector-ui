@@ -1,0 +1,18 @@
+{% extends "collector/base.html" %}
+{% block body %}
+<div class="eyebrow">Bulk</div>
+<h2 class="title">Case Locator · CSV</h2>
+<form method="post" class="panel grid" style="margin-top:16px">
+  {% csrf_token %}
+  <label class="f"><span>CSV (court_id, docket_str)</span>
+    <textarea name="csv" rows="8" class="mono" style="width:100%;padding:10px;font-family:var(--mono);border:1px solid var(--line);border-radius:3px"></textarea></label>
+  <button class="btn" type="submit">Parse</button>
+</form>
+{% if rows %}
+  <div style="margin-top:20px;display:grid;gap:8px">
+    {% for r in rows %}
+      <a href="{% url 'case_run' %}?court={{ r.court_id }}&docket={{ r.docket }}" class="panel" style="padding:12px" class="mono">{{ r.court_id }} · {{ r.docket }} ›</a>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

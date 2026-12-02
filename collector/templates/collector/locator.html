@@ -1,0 +1,40 @@
+{% extends "collector/base.html" %}
+{% block body %}
+<div class="eyebrow">Nationwide index</div>
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+  <h2 class="title">Case Locator</h2>
+  <a href="{% url 'cmecf' %}" class="sub" style="color:var(--blue)">Bulk from CSV ›</a>
+</div>
+<div class="sub" style="margin:6px 0 18px">
+  PCL search — $0.10 per page of 54 results. Title is a <b>partial</b> match.
+</div>
+<form method="post" class="panel" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:13px">
+  {% csrf_token %}
+  <label class="f"><span>Case title (partial)</span><input name="title" value="{{ crit.title }}" placeholder="company or party name"></label>
+  <label class="f"><span>Court ID</span><input name="court" class="mono" value="{{ crit.court }}" placeholder="nced"></label>
+  <label class="f"><span>Nature of suit</span><input name="nos" class="mono" value="{{ crit.nos }}"></label>
+  <label class="f"><span>Filed from</span><input name="from" type="date" class="mono" value="{{ crit.from }}" placeholder="YYYY-MM-DD"></label>
+  <label class="f"><span>Filed to</span><input name="to" type="date" class="mono" value="{{ crit.to }}" placeholder="YYYY-MM-DD"></label>
+  <div style="display:flex;align-items:flex-end"><button class="btn" type="submit">Run search</button></div>
+</form>
+{% if error %}
+  <div class="panel" style="margin-top:16px;border-color:#b4443a;background:#2a1614;color:#ffb4ab;padding:13px 15px;font-size:13px">
+    {{ error }}
+  </div>
+{% endif %}
+{% if results is not None %}
+  <div class="mono" style="margin:22px 0 10px;font-size:12px;color:var(--ink-faint)">{{ results|length }} result{{ results|length|pluralize }}</div>
+  <div style="display:grid;gap:8px">
+    {% for r in results %}
+      <a href="{% url 'case_run' %}?court={{ r.court_id }}&docket={{ r.docket }}" class="panel" style="padding:13px 15px;display:flex;align-items:center;gap:14px">
+        <div style="flex:1;min-width:0">
+          <div style="font:600 14px;margin-bottom:4px">{{ r.title }}</div>
+          <div class="mono" style="font-size:12px;color:var(--ink-soft)">{{ r.docket }} · {{ r.court_label }}</div>
+        </div>
+        <span class="pill {{ r.status }}">{{ r.status }}</span>
+        <span style="color:var(--ink-faint)">›</span>
+      </a>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

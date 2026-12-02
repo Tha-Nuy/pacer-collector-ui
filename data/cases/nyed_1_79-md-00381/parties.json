@@ -1,0 +1,287 @@
+{
+  "court_id": "nyed",
+  "docket_number": "1:79-md-00381",
+  "case_name": "In Re: Agent Orange",
+  "parties": [
+    {
+      "type": "In Re",
+      "name": "IN RE: Agent Orange Product Liability Litigation",
+      "extra_info": "",
+      "date_terminated": null,
+      "attorneys": [
+        {
+          "name": "David Earl Cherry",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Campbell Cherry Harrison Davis & Dove P.C.\nP.O. Drawer 21387\n5 Ritchie Road\nWaco, TX 76702\n254-761-3300\nFax: 254-761-3301\n"
+        },
+        {
+          "name": "Deborah E. Greenspan",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Dickstein Shapiro Morin & Oshinsky LLP\n2101 L Street, N.W.\nWashington, DC 20037\n202-861-9100\nFax: 202-887-0689\nEmail: GreenspanD@dsmo.com\n"
+        },
+        {
+          "name": "Timothy L. Eves",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "P.O. Box 1291\nHuntington, WV 25714\n304-529-0474\nFax: 304-529-0995\n"
+        }
+      ]
+    },
+    {
+      "type": "In Re",
+      "name": "Dow Chemical Co.",
+      "extra_info": "",
+      "date_terminated": null
+    },
+    {
+      "type": "Plaintiff",
+      "name": "Leslie D. Dickman",
+      "extra_info": "",
+      "date_terminated": null,
+      "attorneys": [
+        {
+          "name": "Bernard F. Duhon",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Bernard F. Duhon, Ltd.\nP.O. Box 1169\n111 Concord Street, Suite B\nAbbeville, LA 70511\n337-893-5066\nFax: 337-893-0030\nEmail: bernard@bernardduhon.com\n"
+        },
+        {
+          "name": "John H. Pucheu",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Pucheu, Pucheu & Robinson, L.L.P.\nP.O. Box 1109\nEunice, LA 70535-1109\n(337) 457-9075\nFax: (3370 457-4858\nEmail: john@pprlaw.com\n"
+        }
+      ]
+    },
+    {
+      "type": "Plaintiff",
+      "name": "Rayette L Dickman",
+      "extra_info": "",
+      "date_terminated": null,
+      "attorneys": [
+        {
+          "name": "Bernard F. Duhon",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Bernard F. Duhon, Ltd.\nP.O. Box 1169\n111 Concord Street, Suite B\nAbbeville, LA 70511\n337-893-5066\nFax: 337-893-0030\nEmail: bernard@bernardduhon.com\n"
+        },
+        {
+          "name": "John H. Pucheu",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Pucheu, Pucheu & Robinson, L.L.P.\nP.O. Box 1109\nEunice, LA 70535-1109\n(337) 457-9075\nFax: (3370 457-4858\nEmail: john@pprlaw.com\n"
+        }
+      ]
+    },
+    {
+      "type": "Plaintiff",
+      "name": "Earl J. Fontenot",
+      "extra_info": "",
+      "date_terminated": null,
+      "attorneys": [
+        {
+          "name": "Bernard F. Duhon",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Bernard F. Duhon, Ltd.\nP.O. Box 1169\n111 Concord Street, Suite B\nAbbeville, LA 70511\n337-893-5066\nFax: 337-893-0030\nEmail: bernard@bernardduhon.com\n"
+        },
+        {
+          "name": "John H. Pucheu",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Pucheu, Pucheu & Robinson, L.L.P.\nP.O. Box 1109\nEunice, LA 70535-1109\n(337) 457-9075\nFax: (3370 457-4858\nEmail: john@pprlaw.com\n"
+        }
+      ]
+    },
+    {
+      "type": "Plaintiff",
+      "name": "Cheryl L Fontenot",
+      "extra_info": "",
+      "date_terminated": null,
+      "attorneys": [
+        {
+          "name": "Bernard F. Duhon",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Bernard F. Duhon, Ltd.\nP.O. Box 1169\n111 Concord Street, Suite B\nAbbeville, LA 70511\n337-893-5066\nFax: 337-893-0030\nEmail: bernard@bernardduhon.com\n"
+        },
+        {
+          "name": "John H. Pucheu",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Pucheu, Pucheu & Robinson, L.L.P.\nP.O. Box 1109\nEunice, LA 70535-1109\n(337) 457-9075\nFax: (3370 457-4858\nEmail: john@pprlaw.com\n"
+        }
+      ]
+    },
+    {
+      "type": "Defendant",
+      "name": "Hercules Incorporated",
+      "extra_info": "",
+      "date_terminated": null,
+      "attorneys": [
+        {
+          "name": "William Charles Heck",
+          "roles": [
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Kelley Drye & Warren, LLP\n101 Park Avenue\nNew York, NY 10178\n(212) 808-7817\nFax: 212-808-7897\nEmail: wheck@kelleydrye.com\n"
+        },
+        {
+          "name": "William Andrew Krohley",
+          "roles": [
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Kelley, Drye & Warren, L.L.P.\n101 Park Avenue\n32nd Floor\nNew York, NY 10178\n(212) 808-7747, -7800\nFax: 212-808-7897\nEmail: wkrohley@kelleydrye.com\n"
+        }
+      ]
+    },
+    {
+      "type": "Defendant",
+      "name": "T.H.Argiculture & Nutrition Co. Inc.",
+      "extra_info": "",
+      "date_terminated": null,
+      "attorneys": [
+        {
+          "name": "Lawrence T. D'Aloise",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Clark, Gagliardi & Miller, P. C.\nThe Inns of Court, 99 Court Street\nWhite Plains, NY 10601\n(914) 946-8900\nFax: 914-946-8960\nEmail: ldaloise@cgmlaw.com\n"
+        }
+      ]
+    },
+    {
+      "type": "Defendant",
+      "name": "Diamond Shamrock Chemical Co.  a/k/a Diamond Shamrock Refining & marketing Co.  a/k/a Occidental Electro Chemical Corp.  a/k/a Maxus Energy Corp.  a/k/a Occidental Chemical Corp.  a/k/a Diamond Shamro",
+      "extra_info": "",
+      "date_terminated": null,
+      "attorneys": [
+        {
+          "name": "Michael M. Gordon",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "McKee Nelson LLP\nOne Battery Park Plaza\nNew York, NY 10004\n"
+        },
+        {
+          "name": "Matthew Kliegman",
+          "roles": [
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Bingham McCutchen LLP\n399 Park Aenue\n34th Floor\nNew York, NY 10022\n212-705-7000\nFax: 212-752-5378\n"
+        }
+      ]
+    },
+    {
+      "type": "Defendant",
+      "name": "Monsanto Co.",
+      "extra_info": "",
+      "date_terminated": null,
+      "attorneys": [
+        {
+          "name": "John C. Sabetta",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Seyfarth Shaw, LLP\n1270 Avenue of the Americas, Suite 2500\nNew York, NY 10020\n(212) 218-5509\nFax: (212) 218-5526\nEmail: jsabetta@seyfarth.com\n"
+        },
+        {
+          "name": "Joseph Guerra",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Sidley Austin Brown & Wood LLP\n1501 K.Street, N.W.\nWashington, DC 20004\n(202) 736-8023\n"
+        },
+        {
+          "name": "William Loening Prickett",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Seyfarth Shaw LLP\nWorld Trade Center East\nTwo Seaport Lane, Suite 300\nBoston, MA 02210\n617-946-4902\nFax: 617-946-4801\nEmail: wprickett@seyfarth.com\n"
+        }
+      ]
+    },
+    {
+      "type": "Defendant",
+      "name": "United States of America",
+      "extra_info": "",
+      "date_terminated": null,
+      "attorneys": [
+        {
+          "name": "Kirsten Wilkerson",
+          "roles": [
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "U.S. Department of Justice\n1331 Pennsylvania Ave, #8014 South\nWashington, DC 20004\n202-353-7750\nFax: 202-616-4473\nEmail: kirsten.wilkerson@usdoj.gov\n"
+        }
+      ]
+    },
+    {
+      "type": "Interested Party",
+      "name": "Plaintiff's",
+      "extra_info": "",
+      "date_terminated": null,
+      "attorneys": [
+        {
+          "name": "David Earl Cherry",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Campbell Cherry Harrison Davis & Dove P.C.\nP.O. Drawer 21387\n5 Ritchie Road\nWaco, TX 76702\n254-761-3300\nFax: 254-761-3301\n"
+        },
+        {
+          "name": "Jonathan C. Moore",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "Beldock Levine & Hoffman LLP\n99 Park Avenue\nSuite 1600\nNew York, NY 10016\n(212) 353-9587\nFax: 212-557-0565\n"
+        },
+        {
+          "name": "Nira Kermisch",
+          "roles": [
+            "LEAD ATTORNEY",
+            "ATTORNEY TO BE NOTICED"
+          ],
+          "contact": "36 W. Main Street\nSuite 405\nRochester, NY 14614\n585-232-7280\nFax: 586-232-2681\nEmail: ntkermisch@aol.com\n"
+        }
+      ]
+    }
+  ],
+  "input": {
+    "court_id": "nyed",
+    "docket_str": "1:79-md-00381",
+    "pacer_case_id": "62423",
+    "resolved_title": "1:79-md-00381-JBW-JXA In Re: Agent Orange (closed 06/10/2010)"
+  }
+}
