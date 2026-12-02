@@ -57,7 +57,3 @@ Each opened case is stored as:
 | `pacer_clients/` | PACER login and PCL search clients |
 | `config/` | Django settings and URL routes |
 | `data/` | Local case files, graph store, and MDL samples |
-
-## What is not in git
-
-`.env` is ignored. The committed `db.sqlite3` is a snapshot with `django_session` removed, because those rows held the PACER password, the PACER session token, and the CourtListener token. Your copy on disk is unchanged. Do not commit it again after you sign in.
